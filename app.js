@@ -6,7 +6,6 @@ function setElState(id, { disabled, text } = {}) {
 }
 
 const CELL_H = 64;
-const ROWS_VISIBLE = 3;
 const STRIP_LEN = 32;
 const STOP_IDX = STRIP_LEN - 1;
 const DEFAULT_BANKROLL = 1000;
@@ -113,7 +112,6 @@ function saveSession() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       handle: state.handle,
       bankroll: state.bankroll,
-      bet: state.bet,
       lastBet: state.lastBet,
       bonusSpins: state.bonusSpins,
       totalWagered: state.totalWagered,
@@ -134,7 +132,6 @@ function loadSession() {
     const d = JSON.parse(raw);
     if (typeof d.handle === "string" || d.handle === null) state.handle = d.handle;
     if (typeof d.bankroll === "number") state.bankroll = Math.max(0, d.bankroll);
-    if (typeof d.bet === "number") state.bet = d.bet >= MIN_BET ? Math.min(d.bet, state.bankroll) : 0;
     if (typeof d.lastBet === "number") state.lastBet = Math.max(0, d.lastBet);
     if (typeof d.bonusSpins === "number") state.bonusSpins = Math.max(0, d.bonusSpins);
     if (typeof d.totalWagered === "number") state.totalWagered = Math.max(0, d.totalWagered);
@@ -146,69 +143,36 @@ function loadSession() {
     if (Array.isArray(d.lastRow) && d.lastRow.length === 3) {
       state.lastRow = d.lastRow.map((id) => SYMBOLS.find((s) => s.id === id) || SYMBOLS[6]);
     }
+    state.bet = 0;
   } catch (_) {}
 }
 
 function evaluateRow(row, bet) {
-  const nonWilds = row.filter((s) => s.id !== "WILD");
-  if (nonWilds.length === 0) return { win: bet * 35, label: "3x WILD" };
-  const id = nonWilds[0].id;
-  if (nonWilds.every((s) => s.id === id)) {
-    const sym = SYMBOLS.find((s) => s.id === id);
-    return { win: bet * sym.payout3, label: `3x ${sym.label}` };
+  const ids = row.map((s) => (typeof s === "string" ? s : s.id));
+  const wilds = ids.filter((id) => id === "WILD").length;
+  const nonWilds = ids.filter((id) => id !== "WILD");
+
+  if (wilds === 3) return { win: bet * 35, label: "3x WILD", bonusSpins: 0 };
+
+  if (nonWilds.length > 0 && nonWilds.every((id) => id === nonWilds[0])) {
+    const sym = SYMBOLS.find((s) => s.id === nonWilds[0]) || SYMBOLS[6];
+    return {
+      win: bet * sym.payout3,
+      label: `3x ${sym.label}`,
+      bonusSpins: sym.id === "EIGHT" ? 3 : 0,
+    };
   }
-  if (row[0].id === "CHERRY" && row[1].id === "CHERRY") return { win: Math.round(bet * 2), label: "2x CHERRY" };
-  return { win: 0, label: null };
-}
 
-function buildMatrix3x3(rowOrReels) {
-  const base = Array.isArray(rowOrReels) ? rowOrReels : state.lastRow;
-  return [0, 1, 2].map((col) => {
-    const sym = base[col] || SYMBOLS[6];
-    const id = typeof sym === "string" ? sym : sym.id;
-    const idx = Math.max(0, SYMBOLS.findIndex((s) => s.id === id));
-    const prev = SYMBOLS[(idx - 1 + SYMBOLS.length) % SYMBOLS.length].id;
-    const next = SYMBOLS[(idx + 1) % SYMBOLS.length].id;
-    return [prev, id, next];
-  });
-}
+  if (ids.every((id) => id === "BAR" || id === "WILD")) {
+    return { win: bet * 5, label: "ANY 3x BAR", bonusSpins: 0 };
+  }
 
-function evaluatePatterns(reelMatrix, betPerRow, activeMult = 1) {
-  let totalPayout = 0;
-  const hits = [];
-  const paytable = Object.fromEntries(SYMBOLS.map((s) => [s.id, s.payout3]));
-  const scoreLine = (label, cells) => {
-    if (!Array.isArray(cells) || cells.length < 3) return;
-    const line = cells.slice(0, 3);
-    const wilds = line.filter((s) => s === "WILD").length;
-    const nonWilds = line.filter((s) => s !== "WILD");
-    const target = nonWilds[0] || "WILD";
-    if (line.every((s) => s === target || s === "WILD")) {
-      const payout = betPerRow * (paytable[target] ?? 4) * activeMult;
-      totalPayout += payout;
-      hits.push({ label, tier: "3x", payout });
-      return;
-    }
-    const counts = new Map();
-    for (const sym of nonWilds) counts.set(sym, (counts.get(sym) || 0) + 1);
-    let bestSym = null, bestCount = 0;
-    for (const [sym, cnt] of counts.entries()) {
-      if (cnt + wilds >= 2 && cnt > bestCount) { bestSym = sym; bestCount = cnt; }
-    }
-    if (bestSym || wilds === 2) {
-      const sym = bestSym || "WILD";
-      const payout = Math.round(betPerRow * (paytable[sym] ?? 4) * activeMult * 0.5);
-      if (payout > 0) {
-        totalPayout += payout;
-        hits.push({ label, tier: "2x_HALF", payout });
-      }
-    }
-  };
-  for (let r = 0; r < 3; r++) scoreLine(`ROW_${r + 1}`, [0, 1, 2].map((c) => reelMatrix[c][r]));
-  scoreLine("DIAG_TL_BR", [reelMatrix[0][0], reelMatrix[1][1], reelMatrix[2][2]]);
-  scoreLine("DIAG_BL_TR", [reelMatrix[0][2], reelMatrix[1][1], reelMatrix[2][0]]);
-  for (let c = 0; c < 3; c++) scoreLine(`REEL_${c + 1}_STACK`, reelMatrix[c]);
-  return { totalPayout, hits };
+  const cherries = ids.filter((id) => id === "CHERRY").length;
+  if (cherries + wilds >= 2 && cherries >= 1) {
+    return { win: bet * 2, label: "2x CHERRY", bonusSpins: 0 };
+  }
+
+  return { win: 0, label: null, bonusSpins: 0 };
 }
 
 function renderLedger() {
@@ -252,8 +216,8 @@ function syncUI() {
 
   document.querySelectorAll(".bet-preset").forEach((btn) => {
     const val = Number(btn.dataset.bet);
-    btn.classList.toggle("active", state.bet === val);
-    btn.disabled = busy || inBonus || state.bankroll < MIN_BET || state.bet + val > state.bankroll && state.bet !== 0;
+    btn.classList.toggle("active", state.bet > 0 && state.bet === val);
+    btn.disabled = busy || inBonus || state.bankroll < MIN_BET || (state.bet > 0 && state.bet + val > state.bankroll);
   });
 
   const turboBtn = $("turbo-btn");
@@ -275,7 +239,6 @@ function selectBet(targetBet, stackMode = true) {
   const amount = Number(targetBet) || 0;
   const raw = stackMode ? state.bet + amount : amount;
   state.bet = raw < MIN_BET ? 0 : Math.min(raw, state.bankroll);
-  saveSession();
   syncUI();
 }
 
@@ -290,19 +253,19 @@ function resolveRow(row, wager = 0, isNudge = false) {
     state.phase = "EVALUATING";
     syncUI();
 
-    const rowEval = evaluateRow(row, wager);
-    const patternEval = evaluatePatterns(buildMatrix3x3(row), Math.max(1, Math.round(wager / 3)), state.activeMult);
-    const win = rowEval.win > 0 ? rowEval.win : patternEval.totalPayout;
-    const label = rowEval.label || (patternEval.hits[0]?.label ?? "Pattern");
+    const { win: baseWin, label, bonusSpins } = evaluateRow(row, wager);
+    const win = baseWin * (state.activeMult || 1);
 
     state.totalReturned += win;
     state.bankroll += win;
     state.spinsCount += 1;
     state.maxWin = Math.max(state.maxWin, win);
+    if (bonusSpins > 0) state.bonusSpins += bonusSpins;
 
     if (win > 0) {
       state.streak = state.streak > 0 ? state.streak + 1 : 1;
-      setElState("status", { text: `${isNudge ? "NUDGE " : ""}${label} — WON $${win}!` });
+      const bonusNote = bonusSpins > 0 ? ` + ${bonusSpins} BONUS SPINS` : "";
+      setElState("status", { text: `${isNudge ? "NUDGE " : ""}${label} — WON $${win}${bonusNote}!` });
       audio.win(win >= wager * 10);
       state.history.unshift({
         summary: `${isNudge ? "Nudge " : ""}${label}`,
@@ -310,7 +273,7 @@ function resolveRow(row, wager = 0, isNudge = false) {
       });
     } else {
       state.streak = state.streak < 0 ? state.streak - 1 : -1;
-      setElState("status", { text: `No hit — spin again (min $${MIN_BET}).` });
+      setElState("status", { text: `No hit — place a bet ($${MIN_BET} min) to spin.` });
       state.history.unshift({
         summary: `${isNudge ? "Nudge " : "Spin "}$${wager}`,
         delta: `-$${wager}`,
@@ -335,6 +298,7 @@ function spin() {
     state.lastBet = wager;
     state.bankroll -= wager;
     state.totalWagered += wager;
+    state.bet = 0;
   }
   saveSession();
   syncUI();
@@ -368,7 +332,6 @@ function spin() {
   });
 }
 
-// Boot
 loadSession();
 const paytableRows = $("paytable-rows");
 if (paytableRows) {
@@ -384,7 +347,6 @@ reelEls.forEach((el, i) => {
 });
 syncUI();
 
-// Controls
 document.querySelectorAll(".bet-preset").forEach((btn) => {
   btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
 });
@@ -421,7 +383,7 @@ $("reset-btn")?.addEventListener("click", () => {
     maxWin: 0,
     history: [],
   });
-  setElState("status", { text: "Memory session reset to $1000. Select a bet ($5 min)." });
+  setElState("status", { text: `Memory session reset to $${DEFAULT_BANKROLL}. Select a bet ($${MIN_BET} min).` });
   syncUI();
 });
 
