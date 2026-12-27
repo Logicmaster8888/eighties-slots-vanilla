@@ -110,10 +110,9 @@ function syncUI() {
   $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-  document.getElementById("bet-up")?.disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
-  $('nudge-btn').disabled = state.phase !== "IDLE" || state.bankroll < cost;
-  $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
+  document.getElementById('nudge-btn')?.disabled = state.phase !== "IDLE" || state.bankroll < cost;
+  document.getElementById('nudge-btn')?.textContent = `Nudge R3 ($${cost})`;
   $('spin-btn').disabled = busy || (state.bankroll + (state.reservedBet || 0)) < state.bet;
   $("spin-btn").textContent = "SPIN";
   $('turbo-btn').setAttribute('aria-pressed', String(state.turbo));
@@ -247,7 +246,6 @@ $('nudge-btn').addEventListener('click', () => {
   reelEls[2].style.transform = `translate3d(0, ${stopOffset}px, 0)`;
   resolveRow(state.lastRow, cost, true);
 });
-$("bet-up")?.addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
 $('reset-btn').addEventListener('click', () => { state.reservedBet = 0;
@@ -292,7 +290,6 @@ $("bet-max")?.addEventListener("click", () => {
   const stepped = Math.floor(available / 25) * 25;
   selectBet(stepped >= 25 ? stepped : available);
 });
-$("bet-up")?.addEventListener("click", () => selectBet(state.bet + 25));
 
 $("bet-clear")?.addEventListener("click", () => {
   if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
@@ -373,4 +370,10 @@ leverKnob?.addEventListener("pointerup", finishLeverPointer);
 leverKnob?.addEventListener("pointercancel", finishLeverPointer);
 leverKnob?.addEventListener("click", (e) => {
   if (e.detail === 0) triggerLeverSpin();
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (typeof syncUI === "function") {
+    try { syncUI(); } catch (err) { console.error("syncUI error:", err); }
+  }
 });
