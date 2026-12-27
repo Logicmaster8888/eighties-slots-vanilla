@@ -66,7 +66,7 @@ const audio = {
 const $ = (id) => document.getElementById(id) || { classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, style: {} };
 const reelEls = [0, 1, 2].map((i) => $(`reel-${i}`));
 const state = {
-  phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL, reservedBet: 0, bet: 25,
+  phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL,  bet: 25,
   totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0,
   turbo: false, lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]], lastBet: 25, history: [],
 };
@@ -113,7 +113,7 @@ function syncUI() {
   $('reset-btn').disabled = busy;
   { const _n = document.getElementById("nudge-btn"); if (_n) _n.disabled = state.phase !== "IDLE" || state.bankroll < cost; }
   { const _n = document.getElementById("nudge-btn"); if (_n) _n.textContent = `Nudge R3 ($${cost})`; }
-  $('spin-btn').disabled = busy || (state.bankroll + (state.reservedBet || 0)) < state.bet;
+  $('spin-btn').disabled = busy || state.bankroll < state.bet;
   $("spin-btn").textContent = "SPIN";
   $('turbo-btn').setAttribute('aria-pressed', String(state.turbo));
   $('turbo-btn').textContent = `Turbo: ${state.turbo ? 'On' : 'Off'}`;
@@ -133,7 +133,7 @@ function saveSession() {
   try {
     const payload = {
       bankroll: state.bankroll,
-      reservedBet: state.reservedBet || 0,
+      
       bet: state.bet,
       bonusSpins: state.bonusSpins || 0,
       spinsCount: state.spinsCount || 0,
@@ -153,7 +153,7 @@ function loadSession() {
     if (!raw) return;
     const d = JSON.parse(raw);
     if (typeof d.bankroll === "number") state.bankroll = d.bankroll;
-    if (typeof d.reservedBet === "number") state.reservedBet = d.reservedBet;
+    if (typeof d.reservedBet === "number") 
     if (typeof d.bet === "number") state.bet = d.bet;
     if (typeof d.bonusSpins === "number") state.bonusSpins = d.bonusSpins;
     if (typeof d.spinsCount === "number") state.spinsCount = d.spinsCount;
@@ -203,17 +203,13 @@ function resolveRow(row, wager = 0, isNudge = false) {
   }
 }
 
-function selectBet(targetBet, stackMode = false) {
+function selectBet(targetBet) {
   if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
-  const available = state.bankroll + (state.reservedBet || 0);
-  if (available <= 0) return;
-  const desired = stackMode ? state.bet + targetBet : targetBet;
-  const nextBet = Math.max(10, Math.min(desired, available));
-  const diff = nextBet - (state.reservedBet || 0);
-  state.bankroll -= diff;
-  state.reservedBet = nextBet;
-  state.bet = nextBet;
-  syncUI();
+  if (state.bankroll <= 0) return;
+  const clamped = Math.max(1, Math.min(Number(targetBet) || 10, state.bankroll));
+  state.bet = clamped;
+  if (typeof saveSession === "function") saveSession();
+  if (typeof syncUI === "function") syncUI();
 }
 
 
@@ -295,11 +291,11 @@ function evaluatePatterns(reelMatrix, betPerRow, activeMult = 1, paytable = {}) 
 }
 
 function spin() {
-  if (state.phase === 'SLIDING' || state.phase === 'EVALUATING' || (state.bankroll + (state.reservedBet || 0)) < state.bet) return;
+  if (state.phase === 'SLIDING' || state.phase === 'EVALUATING' || state.bankroll < state.bet) return;
   state.phase = 'SLIDING';
   const wager = state.bet; state.lastBet = wager; const alreadyReserved = Math.min(state.reservedBet || 0, wager);
     state.bankroll -= (wager - alreadyReserved);
-    state.reservedBet = 0;
+    
     state.totalWagered += wager;
   syncUI();
   $('status').textContent = 'Sliding pay row...';
@@ -337,7 +333,7 @@ document.getElementById("nudge-btn")?.addEventListener('click', () => {
 });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
-$('reset-btn').addEventListener('click', () => { try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} state.reservedBet = 0;
+$('reset-btn').addEventListener('click', () => { try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} 
   Object.assign(state, { bankroll: DEFAULT_BANKROLL, bet: 25, totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0, history: [], phase: 'IDLE' });
   $('status').textContent = 'Memory session reset to $1000.'; renderLedger(); syncUI();
 });
@@ -384,7 +380,7 @@ $("bet-clear")?.addEventListener("click", () => {
   if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
   if (state.reservedBet > 0) {
     state.bankroll += state.reservedBet;
-    state.reservedBet = 0;
+    
   }
   state.bet = Math.min(10, state.bankroll);
   if (state.bankroll >= 10) {
@@ -464,3 +460,25 @@ leverKnob?.addEventListener("click", (e) => {
 
 loadSession();
 if (typeof syncUI === "function") syncUI();
+
+// === CANONICAL BETTING WIRING ===
+window.addEventListener("DOMContentLoaded", () => {
+  if (window.__bettingWired) return;
+  window.__bettingWired = true;
+
+  document.querySelectorAll(".bet-preset").forEach((btn) => {
+    btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet)));
+  });
+
+  document.getElementById("bet-max")?.addEventListener("click", () => {
+    if (state.bankroll <= 0) return;
+    selectBet(state.bankroll);
+  });
+
+  document.getElementById("bet-clear")?.addEventListener("click", () => {
+    if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
+    state.bet = Math.min(10, state.bankroll);
+    if (typeof saveSession === "function") saveSession();
+    if (typeof syncUI === "function") syncUI();
+  });
+});
