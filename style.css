@@ -96,3 +96,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .modal-form label { display: grid; gap: 5px; }
 .modal-form input { padding: 9px 11px; border-radius: 8px; border: 1px solid #52525b; background: #090d16; color: #fff; }
 .muted { margin: 0; color: #9ca3af; }
+.bet-preset.active {
+  border-color: #fde047;
+  color: #fef08a;
+  background: #27272a;
+}
+
+button.max-btn {
+  border-color: #f59e0b;
+  color: #fde047;
+  background: linear-gradient(180deg, #78350f, #451a03);
+}
