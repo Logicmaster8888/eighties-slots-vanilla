@@ -63,7 +63,7 @@ const audio = {
   win(big) { (big ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99]).forEach((f, i) => this.tone('sawtooth', f, null, 0.2, 0.04, i * 0.07)); },
 };
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id) || { classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {}, style: {} };
 const reelEls = [0, 1, 2].map((i) => $(`reel-${i}`));
 const state = {
   phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL, reservedBet: 0, bet: 25,
@@ -376,4 +376,22 @@ window.addEventListener("DOMContentLoaded", () => {
   if (typeof syncUI === "function") {
     try { syncUI(); } catch (err) { console.error("syncUI error:", err); }
   }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (window.__buttonsWired) return;
+  window.__buttonsWired = true;
+  document.getElementById("spin-btn")?.addEventListener("click", () => {
+    if (typeof spin === "function") spin();
+  });
+  document.getElementById("reset-btn")?.addEventListener("click", () => {
+    if (typeof state !== "undefined") {
+      state.bankroll = 1000;
+      state.reservedBet = 0;
+      state.bet = 25;
+      state.bonusSpins = 0;
+      state.phase = "IDLE";
+      if (typeof syncUI === "function") syncUI();
+    }
+  });
 });
