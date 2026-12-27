@@ -142,11 +142,12 @@ function resolveRow(row, wager, isNudge) {
   state.history = state.history.slice(0, 8); renderLedger(); syncUI();
 }
 
-function selectBet(targetBet) {
+function selectBet(targetBet, stackMode = false) {
   if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
   const available = state.bankroll + (state.reservedBet || 0);
   if (available <= 0) return;
-  const nextBet = Math.max(10, Math.min(targetBet, available));
+  const desired = stackMode ? state.bet + targetBet : targetBet;
+  const nextBet = Math.max(10, Math.min(desired, available));
   const diff = nextBet - (state.reservedBet || 0);
   state.bankroll -= diff;
   state.reservedBet = nextBet;
@@ -198,7 +199,7 @@ $('nudge-btn').addEventListener('click', () => {
 $('bet-up').addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
-$('reset-btn').addEventListener('click', () => {
+$('reset-btn').addEventListener('click', () => { state.reservedBet = 0;
   Object.assign(state, { bankroll: DEFAULT_BANKROLL, bet: 25, totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0, history: [], phase: 'IDLE' });
   $('status').textContent = 'Memory session reset to $1000.'; renderLedger(); syncUI();
 });
@@ -232,7 +233,7 @@ $('spin-btn').addEventListener('click', spin);
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !rootsModal.open && !sessionModal.open) { e.preventDefault(); spin(); } });
 
 document.querySelectorAll(".bet-preset").forEach((btn) => {
-  btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet)));
+  btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
 });
 $("bet-max")?.addEventListener("click", () => {
   const available = state.bankroll + (state.reservedBet || 0);
@@ -241,3 +242,18 @@ $("bet-max")?.addEventListener("click", () => {
   selectBet(stepped >= 25 ? stepped : available);
 });
 $("bet-up")?.addEventListener("click", () => selectBet(state.bet + 25));
+
+$("bet-clear")?.addEventListener("click", () => {
+  if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
+  if (state.reservedBet > 0) {
+    state.bankroll += state.reservedBet;
+    state.reservedBet = 0;
+  }
+  state.bet = Math.min(10, state.bankroll);
+  if (state.bankroll >= 10) {
+    selectBet(10, false);
+  } else {
+    state.bet = state.bankroll;
+    syncUI();
+  }
+});
