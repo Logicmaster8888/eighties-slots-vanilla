@@ -433,3 +433,56 @@ body::after {
 .win-legend-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
 .win-legend-list li { display: flex; justify-content: space-between; gap: 6px; color: #e2e8f0; }
 .win-legend-list strong { color: #fef08a; }
+/* === DEDICATED WIN LEGEND FRAME === */
+.win-legend-frame {
+  position: relative;
+  margin: 10px 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b 0%, #fef08a 35%, #b45309 70%, #fde047 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(251, 191, 36, 0.35);
+}
+
+.win-legend-frame::before,
+.win-legend-frame::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 30% 30%, #fffbeb, #d97706 70%, #451a03 100%);
+  box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
+}
+.win-legend-frame::before { left: 6px; }
+.win-legend-frame::after { right: 6px; }
+
+.win-legend-frame .win-legend {
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+    linear-gradient(180deg, #121829 0%, #090d16 100%);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.win-legend-frame .win-legend-head {
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(253, 224, 71, 0.25);
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.35);
+}
+
+.win-legend-frame .win-legend-list li {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
