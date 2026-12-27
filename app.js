@@ -234,11 +234,12 @@ function resolveRow(row, wager = 0, isNudge = false) {
   }
 }
 
-function selectBet(targetBet) {
+function selectBet(targetBet, stackMode = true) {
   if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
   if (state.bankroll <= 0) return;
-  const clamped = Math.max(1, Math.min(Number(targetBet) || 10, state.bankroll));
-  state.bet = clamped;
+  const delta = Number(targetBet) || 0;
+  const nextBet = stackMode ? (Number(state.bet) || 0) + delta : delta;
+  state.bet = Math.max(10, Math.min(nextBet, state.bankroll));
   if (typeof saveSession === "function") saveSession();
   if (typeof syncUI === "function") syncUI();
 }
@@ -423,3 +424,24 @@ $("bet-clear")?.addEventListener("click", () => {
 });
 
 // === LEVER ===
+// === CANONICAL BETTING WIRING ===
+window.addEventListener("DOMContentLoaded", () => {
+  if (window.__betStackWired) return;
+  window.__betStackWired = true;
+
+  document.querySelectorAll(".bet-preset").forEach((btn) => {
+    btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
+  });
+
+  document.getElementById("bet-max")?.addEventListener("click", () => {
+    if (state.bankroll <= 0) return;
+    selectBet(state.bankroll, false);
+  });
+
+  document.getElementById("bet-clear")?.addEventListener("click", () => {
+    if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
+    state.bet = state.bankroll >= 10 ? 10 : state.bankroll;
+    if (typeof saveSession === "function") saveSession();
+    if (typeof syncUI === "function") syncUI();
+  });
+});
