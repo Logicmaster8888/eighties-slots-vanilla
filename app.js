@@ -157,32 +157,47 @@ function selectBet(targetBet, stackMode = false) {
 }
 
 
-function evaluateAllRows(reelMatrix, betPerRow, activeMult = 1, paytable = {}) {
-  const rowCount = Math.min(3, (reelMatrix[0] || []).length);
+function evaluatePatterns(reelMatrix, betPerRow, activeMult = 1, paytable = {}) {
+  const cols = reelMatrix.length;
+  const rows = Math.min(3, (reelMatrix[0] || []).length);
   let totalPayout = 0;
   let bonusTriggers = 0;
-  const winningRows = [];
+  const hits = [];
 
-  for (let row = 0; row < rowCount; row++) {
-    const line = reelMatrix.map((col) => col[row]);
-    if (line.length < 3) continue;
-    const [a, b, c] = line;
-    const is888 = [a, b, c].every((sym) => sym === "888");
+  const checkLine = (label, cells) => {
+    if (cells.length < 3) return;
+    const is888 = cells.every((s) => s === "888");
     if (is888) bonusTriggers += 1;
-
-    const nonWild = line.filter((sym) => sym !== "WILD");
+    const nonWild = cells.filter((s) => s !== "WILD");
     const target = nonWild[0] || "WILD";
-    const matched = line.every((sym) => sym === target || sym === "WILD");
+    if (cells.every((s) => s === target || s === "WILD")) {
+      const mult = paytable[target] ?? (is888 ? 25 : 2);
+      const payout = betPerRow * mult * activeMult;
+      totalPayout += payout;
+      hits.push({ label, symbol: target, payout, is888 });
+    }
+  };
 
-    if (matched) {
-      const baseMult = paytable[target] ?? (is888 ? 25 : 2);
-      const rowWin = betPerRow * baseMult * activeMult;
-      totalPayout += rowWin;
-      winningRows.push({ row, symbol: target, payout: rowWin, is888 });
+  // 1. Horizontal rows (top, middle, bottom)
+  for (let r = 0; r < rows; r++) {
+    checkLine("ROW_" + (r + 1), [0, 1, 2].map((c) => (reelMatrix[c] || [])[r]));
+  }
+
+  // 2. X diagonals across the 3 reels
+  if (cols >= 3 && rows >= 3) {
+    checkLine("DIAG_TL_BR", [reelMatrix[0][0], reelMatrix[1][1], reelMatrix[2][2]]);
+    checkLine("DIAG_BL_TR", [reelMatrix[0][2], reelMatrix[1][1], reelMatrix[2][0]]);
+  }
+
+  // 3. Vertical stacks (matching up-and-down on a reel)
+  for (let c = 0; c < cols; c++) {
+    const col = (reelMatrix[c] || []).slice(0, rows);
+    if (col.length === 3) {
+      checkLine("REEL_" + (c + 1) + "_STACK", col);
     }
   }
 
-  return { totalPayout, bonusTriggers, winningRows };
+  return { totalPayout, bonusTriggers, hits };
 }
 
 function spin() {
