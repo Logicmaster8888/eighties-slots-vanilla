@@ -128,6 +128,9 @@ renderLedger();
 syncUI();
 
 function resolveRow(row, wager, isNudge) {
+  const matrix3x3 = buildMatrix3x3(row);
+  const paytableMap = typeof PAYTABLE === "object" && PAYTABLE ? PAYTABLE : {};
+  const patternEval = evaluatePatterns(matrix3x3, wager, state.activeMult || 1, paytableMap);
   state.phase = 'EVALUATING'; syncUI();
   const { win, label } = evaluateRow(row, wager);
   state.totalReturned += win; state.bankroll += win; state.spinsCount += 1;
@@ -163,13 +166,16 @@ function selectBet(targetBet, stackMode = false) {
 
 
 
-function buildMatrix3x3(reels, stripLen = 1) {
+function buildMatrix3x3(rowOrReels) {
+  const base = Array.isArray(rowOrReels) ? rowOrReels : (state.lastRow || []);
   return [0, 1, 2].map((col) => {
-    const base = reels[col] || [];
-    if (Array.isArray(base[0])) return base.slice(0, 3);
-    const len = base.length || 1;
-    const center = (state.stopIdx?.[col] ?? 0) % len;
-    return [-1, 0, 1].map((d) => base[(center + d + len) % len]);
+    const cell = base[col];
+    if (Array.isArray(cell)) return cell.slice(0, 3).map((s) => (typeof s === "string" ? s : s?.id || "BAR"));
+    const id = typeof cell === "string" ? cell : (cell?.id || "BAR");
+    const idx = Math.max(0, SYMBOLS.findIndex((s) => s.id === id));
+    const prev = SYMBOLS[(idx - 1 + SYMBOLS.length) % SYMBOLS.length]?.id || id;
+    const next = SYMBOLS[(idx + 1) % SYMBOLS.length]?.id || id;
+    return [prev, id, next];
   });
 }
 
