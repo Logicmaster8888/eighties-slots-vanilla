@@ -68,7 +68,7 @@ const reelEls = [0, 1, 2].map((i) => $(`reel-${i}`));
 const state = {
   phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL,  bet: 25,
   totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0,
-  turbo: false, lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]], lastBet: 25, history: [],
+  turbo: false, lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]], bet: 0, lastBet: 0, history: [],
 };
 let rng = createRng(state.seed);
 const pickWeighted = () => {
@@ -154,7 +154,7 @@ function loadSession() {
     const d = JSON.parse(raw);
     if (typeof d.bankroll === "number") state.bankroll = d.bankroll;
     if (typeof d.reservedBet === "number") 
-    if (typeof d.bet === "number") state.bet = d.bet;
+    if (typeof d.bet === "number") state.bet = d.bet >= 5 ? Math.min(d.bet, state.bankroll) : 0;
     if (typeof d.bonusSpins === "number") state.bonusSpins = d.bonusSpins;
     if (typeof d.spinsCount === "number") state.spinsCount = d.spinsCount;
     if (typeof d.streak === "number") state.streak = d.streak;
@@ -235,11 +235,15 @@ function resolveRow(row, wager = 0, isNudge = false) {
 }
 
 function selectBet(targetBet, stackMode = true) {
-  if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
-  if (state.bankroll <= 0) return;
-  const delta = Number(targetBet) || 0;
-  const nextBet = stackMode ? (Number(state.bet) || 0) + delta : delta;
-  state.bet = Math.max(10, Math.min(nextBet, state.bankroll));
+  if ((state.bonusSpins || 0) <= 0 && (state.bet || 0) < 5) return;
+  if (state.bankroll < 5) return;
+  const amount = Number(targetBet) || 0;
+  const raw = stackMode ? (Number(state.bet) || 0) + amount : amount;
+  if (raw <= 0) {
+    state.bet = 0;
+  } else {
+    state.bet = Math.max(5, Math.min(raw, state.bankroll));
+  }
   if (typeof saveSession === "function") saveSession();
   if (typeof syncUI === "function") syncUI();
 }
@@ -424,3 +428,28 @@ $("bet-clear")?.addEventListener("click", () => {
 });
 
 // === LEVER ===
+// === CANONICAL BETTING WIRING ===
+window.addEventListener("DOMContentLoaded", () => {
+  if (window.__betStackWired) return;
+  window.__betStackWired = true;
+  document.querySelectorAll(".bet-preset").forEach((btn) => {
+    btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
+  });
+  document.getElementById("bet-max")?.addEventListener("click", () => {
+    if (state.bankroll < 5) return;
+    selectBet(state.bankroll, false);
+  });
+  document.getElementById("bet-clear")?.addEventListener("click", () => selectBet(0, false));
+
+  const spinBtn = document.getElementById("spin-btn");
+  if (spinBtn && typeof syncUI === "function") {
+    const _origSync = syncUI;
+    window.syncUI = function() {
+      _origSync();
+      const inBonus = (state.bonusSpins || 0) > 0;
+      const busy = state.phase === "SLIDING" || state.phase === "EVALUATING";
+      spinBtn.disabled = busy || (!inBonus && ((state.bet || 0) < 5 || state.bankroll < state.bet));
+    };
+    window.syncUI();
+  }
+});
