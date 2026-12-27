@@ -106,10 +106,10 @@ function syncUI() {
   $('seed-display').textContent = String(state.seed);
   ($("bet-up") || {}).disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
-  $('nudge-btn').disabled = state.phase !== 'NUDGE_READY' || state.bankroll < cost;
+  $('nudge-btn').disabled = state.phase !== "IDLE" || state.bankroll < cost;
   $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
   $('spin-btn').disabled = busy || (state.bankroll + (state.reservedBet || 0)) < state.bet;
-  $('spin-btn').textContent = state.phase === 'NUDGE_READY' ? 'SKIP / SPIN' : busy ? 'SLIDING...' : 'SPIN';
+  $("spin-btn").textContent = "SPIN";
   $('turbo-btn').setAttribute('aria-pressed', String(state.turbo));
   $('turbo-btn').textContent = `Turbo: ${state.turbo ? 'On' : 'Off'}`;
   $('mute-btn').setAttribute('aria-pressed', String(audio.muted));
@@ -137,8 +137,8 @@ function resolveRow(row, wager, isNudge) {
     state.streak = state.streak < 0 ? state.streak - 1 : -1;
     state.history.unshift({ summary: `${isNudge ? 'Nudge ' : 'Row '}$${wager}`, delta: `-$${wager}` });
     const cost = nudgeCost(state.lastBet);
-    state.phase = !isNudge && state.bankroll >= cost ? 'NUDGE_READY' : 'IDLE';
-    $('status').textContent = state.phase === 'NUDGE_READY' ? `No hit on row — Nudge Reel 3 for $${cost} or spin.` : (state.bankroll < 25 ? 'Out of bankroll — hit Reset.' : 'No hit on row — spin again.');
+    state.phase = !isNudge && state.bankroll >= cost ? "IDLE" : 'IDLE';
+    $('status').textContent = state.phase === "IDLE" ? `No hit on row — Nudge Reel 3 for $${cost} or spin.` : (state.bankroll < 25 ? 'Out of bankroll — hit Reset.' : 'No hit on row — spin again.');
   }
   state.history = state.history.slice(0, 8); renderLedger(); syncUI();
 }
@@ -232,7 +232,7 @@ function spin() {
 }
 
 $('nudge-btn').addEventListener('click', () => {
-  if (state.phase !== 'NUDGE_READY') return;
+  if (state.phase !== "IDLE") return;
   const cost = nudgeCost(state.lastBet);
   if (state.bankroll < cost) return;
   state.bankroll -= cost; state.totalWagered += cost;
