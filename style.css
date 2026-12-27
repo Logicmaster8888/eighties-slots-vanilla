@@ -161,15 +161,13 @@ body::after {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: min(1100px, 100vw);
-  height: 62vh;
+  width: min(1200px, 100vw);
+  height: 46vh;
   pointer-events: none;
   z-index: 0;
   background:
-    conic-gradient(from 168deg at 50% 100%, transparent 0deg, rgba(251, 191, 36, 0.16) 12deg, transparent 24deg),
-    linear-gradient(112deg, transparent 47.2%, rgba(253, 224, 71, 0.24) 47.6%, transparent 48.2%),
-    linear-gradient(68deg, transparent 51.8%, rgba(253, 224, 71, 0.24) 52.4%, transparent 52.8%),
-    radial-gradient(circle at 50% 76%, rgba(244, 114, 182, 0.28), transparent 42%);
+    conic-gradient(from 165deg at 50% 100%, transparent 0deg, rgba(251, 191, 36, 0.14) 15deg, transparent 30deg),
+    radial-gradient(ellipse 65% 55% at 50% 100%, rgba(244, 114, 182, 0.22), rgba(251, 191, 36, 0.12) 45%, transparent 75%);
 }
 
 .rig-stage,
@@ -269,4 +267,18 @@ body::after {
 
 .lever-knob:active {
   cursor: grabbing;
+}
+
+.window-frame.rows-5 .reel-slot {
+  height: calc(var(--cell-h, 64px) * 5);
+  overflow: hidden;
+  position: relative;
+}
+.window-frame.rows-5 .reel-strip {
+  display: grid;
+  grid-auto-rows: var(--cell-h, 64px);
+}
+.window-frame.rows-5 .row-rail {
+  top: 50%;
+  transform: translateY(-50%);
 }

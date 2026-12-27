@@ -1,4 +1,5 @@
-const CELL_H = 112;
+const CELL_H = 64;
+const ROWS_VISIBLE = 5;
 const STRIP_LEN = 32;
 const STOP_IDX = STRIP_LEN - 1;
 const DEFAULT_BANKROLL = 1000;
@@ -116,7 +117,7 @@ function syncUI() {
 }
 
 $('paytable-rows').innerHTML = SYMBOLS.map((s) => `<tr><td>${s.glyph} ${s.label}</td><td>${s.payout3}x</td><td>${((s.weight / TOTAL_WEIGHT) * 100).toFixed(1)}%</td></tr>`).join('');
-const stopOffset = -STOP_IDX * CELL_H;
+const stopOffset = -(STOP_IDX - Math.floor(ROWS_VISIBLE / 2)) * CELL_H;
 reelEls.forEach((el, i) => { renderStrip(el, buildStrip(state.lastRow[i])); el.style.transform = `translate3d(0, ${stopOffset}px, 0)`; });
 renderLedger();
 syncUI();
