@@ -114,13 +114,7 @@ button.max-btn {
   background: linear-gradient(180deg, #78350f, #451a03);
 }
 
-.rig-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  max-width: 960px;
-  width: 100%;
-}
+
 
 .lever-housing {
   position: absolute;
@@ -269,16 +263,86 @@ body::after {
   cursor: grabbing;
 }
 
+
+
+
+
+.window-frame.rows-5 {
+  --cell-h: 44px;
+  gap: 8px;
+}
 .window-frame.rows-5 .reel-slot {
-  height: calc(var(--cell-h, 64px) * 5);
+  height: calc(var(--cell-h) * 5);
   overflow: hidden;
   position: relative;
 }
 .window-frame.rows-5 .reel-strip {
-  display: grid;
-  grid-auto-rows: var(--cell-h, 64px);
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.window-frame.rows-5 .reel-cell,
+.window-frame.rows-5 .symbol-cell {
+  height: var(--cell-h);
+  min-height: var(--cell-h);
+  max-height: var(--cell-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: 20px;
 }
 .window-frame.rows-5 .row-rail {
-  top: 50%;
-  transform: translateY(-50%);
+  top: calc(var(--cell-h) * 2);
+  height: var(--cell-h);
+  transform: none;
+  pointer-events: none;
+}
+
+.rig-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(1040px, 100%);
+  max-width: 100%;
+  margin: 0 auto;
+  gap: 8px;
+}
+
+.cabinet-80s {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 920px;
+}
+
+/* Split-screen (e.g. half of a 13" MacBook Air) */
+@media (max-width: 960px) {
+  body {
+    padding: 10px;
+  }
+  .rig-stage {
+    gap: 4px;
+  }
+  .lever-assembly {
+    width: 60px;
+    flex: 0 0 60px;
+    height: 250px;
+  }
+  .deck .actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+/* Large / ultrawide monitors */
+@media (min-width: 1500px) {
+  .rig-stage {
+    max-width: 1240px;
+    transform: scale(1.06);
+    transform-origin: center center;
+  }
+}
+
+.window-frame .row-rail {
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.45);
 }

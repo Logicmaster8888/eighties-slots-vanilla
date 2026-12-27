@@ -1,4 +1,4 @@
-const CELL_H = 64;
+const CELL_H = 44;
 const ROWS_VISIBLE = 5;
 const STRIP_LEN = 32;
 const STOP_IDX = STRIP_LEN - 1;
@@ -154,6 +154,35 @@ function selectBet(targetBet, stackMode = false) {
   state.reservedBet = nextBet;
   state.bet = nextBet;
   syncUI();
+}
+
+
+function evaluateAllRows(reelMatrix, betPerRow, activeMult = 1, paytable = {}) {
+  const rowCount = Math.min(3, (reelMatrix[0] || []).length);
+  let totalPayout = 0;
+  let bonusTriggers = 0;
+  const winningRows = [];
+
+  for (let row = 0; row < rowCount; row++) {
+    const line = reelMatrix.map((col) => col[row]);
+    if (line.length < 3) continue;
+    const [a, b, c] = line;
+    const is888 = [a, b, c].every((sym) => sym === "888");
+    if (is888) bonusTriggers += 1;
+
+    const nonWild = line.filter((sym) => sym !== "WILD");
+    const target = nonWild[0] || "WILD";
+    const matched = line.every((sym) => sym === target || sym === "WILD");
+
+    if (matched) {
+      const baseMult = paytable[target] ?? (is888 ? 25 : 2);
+      const rowWin = betPerRow * baseMult * activeMult;
+      totalPayout += rowWin;
+      winningRows.push({ row, symbol: target, payout: rowWin, is888 });
+    }
+  }
+
+  return { totalPayout, bonusTriggers, winningRows };
 }
 
 function spin() {
