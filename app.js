@@ -59,7 +59,7 @@ const audio = {
 const $ = (id) => document.getElementById(id);
 const reelEls = [0, 1, 2].map((i) => $(`reel-${i}`));
 const state = {
-  phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL, bet: 25,
+  phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL, reservedBet: 0, bet: 25,
   totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0,
   turbo: false, lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]], lastBet: 25, history: [],
 };
@@ -107,7 +107,7 @@ function syncUI() {
   $('reset-btn').disabled = busy;
   $('nudge-btn').disabled = state.phase !== 'NUDGE_READY' || state.bankroll < cost;
   $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
-  $('spin-btn').disabled = busy || state.bankroll < state.bet;
+  $('spin-btn').disabled = busy || (state.bankroll + (state.reservedBet || 0)) < state.bet;
   $('spin-btn').textContent = state.phase === 'NUDGE_READY' ? 'SKIP / SPIN' : busy ? 'SLIDING...' : 'SPIN';
   $('turbo-btn').setAttribute('aria-pressed', String(state.turbo));
   $('turbo-btn').textContent = `Turbo: ${state.turbo ? 'On' : 'Off'}`;
@@ -142,10 +142,25 @@ function resolveRow(row, wager, isNudge) {
   state.history = state.history.slice(0, 8); renderLedger(); syncUI();
 }
 
+function selectBet(targetBet) {
+  if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
+  const available = state.bankroll + (state.reservedBet || 0);
+  if (available <= 0) return;
+  const nextBet = Math.max(10, Math.min(targetBet, available));
+  const diff = nextBet - (state.reservedBet || 0);
+  state.bankroll -= diff;
+  state.reservedBet = nextBet;
+  state.bet = nextBet;
+  syncUI();
+}
+
 function spin() {
-  if (state.phase === 'SLIDING' || state.phase === 'EVALUATING' || state.bankroll < state.bet) return;
+  if (state.phase === 'SLIDING' || state.phase === 'EVALUATING' || (state.bankroll + (state.reservedBet || 0)) < state.bet) return;
   state.phase = 'SLIDING';
-  const wager = state.bet; state.lastBet = wager; state.bankroll -= wager; state.totalWagered += wager;
+  const wager = state.bet; state.lastBet = wager; const alreadyReserved = Math.min(state.reservedBet || 0, wager);
+    state.bankroll -= (wager - alreadyReserved);
+    state.reservedBet = 0;
+    state.totalWagered += wager;
   syncUI();
   $('status').textContent = 'Sliding pay row...';
   const row = [pickWeighted(), pickWeighted(), pickWeighted()];
@@ -215,3 +230,14 @@ $('run-sim-btn').addEventListener('click', () => {
 
 $('spin-btn').addEventListener('click', spin);
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !rootsModal.open && !sessionModal.open) { e.preventDefault(); spin(); } });
+
+document.querySelectorAll(".bet-preset").forEach((btn) => {
+  btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet)));
+});
+$("bet-max")?.addEventListener("click", () => {
+  const available = state.bankroll + (state.reservedBet || 0);
+  if (available <= 0) return;
+  const stepped = Math.floor(available / 25) * 25;
+  selectBet(stepped >= 25 ? stepped : available);
+});
+$("bet-up")?.addEventListener("click", () => selectBet(state.bet + 25));
