@@ -327,26 +327,65 @@ body::after {
 
 
 
-.window-frame.rows-5 {
-  --cell-h: 52px;
-  gap: 10px;
-}
-.window-frame.rows-5 .reel-slot {
-  height: calc(var(--cell-h) * 5);
-  min-height: calc(var(--cell-h) * 5);
-  max-height: calc(var(--cell-h) * 5);
-  overflow: hidden;
+
+
+
+
+
+
+
+
+
+
+
+
+/* Keep split-screen compact enough so bankroll + SPIN stay in view */
+@media (max-width: 960px) {
+  
+
+/* Give ultrawide / large displays even more vertical breathing room */
+@media (min-width: 1500px) {
+  
+
+
+
+
+
+
+
+/* Keep split-screen compact enough so bankroll + SPIN stay in view */
+@media (max-width: 960px) {
+  
+
+/* Give ultrawide / large displays even more vertical breathing room */
+@media (min-width: 1500px) {
+  
+
+.window-frame.grid-3x3 {
+  --cell-h: 82px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 12px;
   position: relative;
 }
-.window-frame.rows-5 .reel-strip {
+.window-frame.grid-3x3 .reel-slot {
+  height: calc(var(--cell-h) * 3);
+  min-height: calc(var(--cell-h) * 3);
+  max-height: calc(var(--cell-h) * 3);
+  overflow: hidden;
+  position: relative;
+  border-radius: 10px;
+}
+.window-frame.grid-3x3 .reel-strip {
   display: flex;
   flex-direction: column;
   gap: 0;
   will-change: transform;
 }
-.window-frame.rows-5 .reel-cell,
-.window-frame.rows-5 .symbol-cell,
-.window-frame.rows-5 .reel-item {
+.window-frame.grid-3x3 .reel-cell,
+.window-frame.grid-3x3 .symbol-cell,
+.window-frame.grid-3x3 .reel-item {
   flex: 0 0 var(--cell-h);
   height: var(--cell-h);
   min-height: var(--cell-h);
@@ -356,12 +395,69 @@ body::after {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  overflow: hidden;
+  font-size: clamp(22px, 3vw, 34px);
 }
-.window-frame.rows-5 .row-rail {
-  top: calc(var(--cell-h) * 2);
+.window-frame.grid-3x3 .row-rail {
+  top: calc(var(--cell-h) + 12px);
   height: var(--cell-h);
   transform: none;
   pointer-events: none;
   z-index: 3;
+}
+@media (max-width: 960px) {
+  .window-frame.grid-3x3 {
+    --cell-h: 66px;
+    gap: 10px;
+    padding: 10px;
+  }
+}
+@media (min-width: 1500px) {
+  .window-frame.grid-3x3 {
+    --cell-h: 96px;
+    gap: 16px;
+  }
+}
+
+/* === GRID 3X3 OVERRIDE === */
+.window-frame,
+.window-frame.grid-3x3,
+.reels,
+.reel-grid {
+  --cell-h: 72px;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+.reel,
+.reel-slot,
+.reel-window {
+  height: calc(var(--cell-h) * 3) !important;
+  min-height: calc(var(--cell-h) * 3) !important;
+  max-height: calc(var(--cell-h) * 3) !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+.reel-strip,
+.reel-track,
+.strip {
+  display: flex !important;
+  flex-direction: column !important;
+}
+.reel-cell,
+.symbol-cell,
+.reel-item,
+.cell {
+  flex: 0 0 var(--cell-h) !important;
+  height: var(--cell-h) !important;
+  min-height: var(--cell-h) !important;
+  line-height: var(--cell-h) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.row-rail {
+  top: var(--cell-h) !important;
+  height: var(--cell-h) !important;
+  transform: none !important;
 }

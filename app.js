@@ -163,43 +163,64 @@ function selectBet(targetBet, stackMode = false) {
 
 
 function evaluatePatterns(reelMatrix, betPerRow, activeMult = 1, paytable = {}) {
-  const cols = reelMatrix.length;
-  const rows = Math.min(3, (reelMatrix[0] || []).length);
+  const cols = 3;
+  const rows = 3;
   let totalPayout = 0;
   let bonusTriggers = 0;
   const hits = [];
 
-  const checkLine = (label, cells) => {
-    if (cells.length < 3) return;
-    const is888 = cells.every((s) => s === "888");
-    if (is888) bonusTriggers += 1;
-    const nonWild = cells.filter((s) => s !== "WILD");
-    const target = nonWild[0] || "WILD";
-    if (cells.every((s) => s === target || s === "WILD")) {
-      const mult = paytable[target] ?? (is888 ? 25 : 2);
+  const scoreLine = (label, cells) => {
+    if (!Array.isArray(cells) || cells.length < 3) return;
+    const line = cells.slice(0, 3);
+    const is888Three = line.every((s) => s === "888");
+    if (is888Three) bonusTriggers += 1;
+
+    const wilds = line.filter((s) => s === "WILD").length;
+    const nonWilds = line.filter((s) => s !== "WILD");
+
+    // 3-of-a-kind (full payout)
+    const targetThree = nonWilds[0] || "WILD";
+    const isThree = line.every((s) => s === targetThree || s === "WILD");
+    if (isThree) {
+      const mult = paytable[targetThree] ?? (is888Three ? 25 : 2);
       const payout = betPerRow * mult * activeMult;
       totalPayout += payout;
-      hits.push({ label, symbol: target, payout, is888 });
+      hits.push({ label, tier: "3x", symbol: targetThree, payout, is888: is888Three });
+      return;
+    }
+
+    // 2-of-a-kind (half payout)
+    const counts = new Map();
+    for (const sym of nonWilds) counts.set(sym, (counts.get(sym) || 0) + 1);
+    let bestSym = null;
+    let bestCount = 0;
+    for (const [sym, cnt] of counts.entries()) {
+      if (cnt + wilds >= 2 && cnt > bestCount) {
+        bestSym = sym;
+        bestCount = cnt;
+      }
+    }
+    if (bestSym || wilds === 2) {
+      const sym = bestSym || "WILD";
+      const mult = paytable[sym] ?? 2;
+      const payout = Math.round((betPerRow * mult * activeMult) * 0.5);
+      if (payout > 0) {
+        totalPayout += payout;
+        hits.push({ label, tier: "2x_HALF", symbol: sym, payout, is888: false });
+      }
     }
   };
 
-  // 1. Horizontal rows (top, middle, bottom)
   for (let r = 0; r < rows; r++) {
-    checkLine("ROW_" + (r + 1), [0, 1, 2].map((c) => (reelMatrix[c] || [])[r]));
+    scoreLine("ROW_" + (r + 1), [0, 1, 2].map((c) => (reelMatrix[c] || [])[r]));
   }
-
-  // 2. X diagonals across the 3 reels
-  if (cols >= 3 && rows >= 3) {
-    checkLine("DIAG_TL_BR", [reelMatrix[0][0], reelMatrix[1][1], reelMatrix[2][2]]);
-    checkLine("DIAG_BL_TR", [reelMatrix[0][2], reelMatrix[1][1], reelMatrix[2][0]]);
+  if ((reelMatrix[0] || []).length >= 3 && (reelMatrix[1] || []).length >= 3 && (reelMatrix[2] || []).length >= 3) {
+    scoreLine("DIAG_TL_BR", [reelMatrix[0][0], reelMatrix[1][1], reelMatrix[2][2]]);
+    scoreLine("DIAG_BL_TR", [reelMatrix[0][2], reelMatrix[1][1], reelMatrix[2][0]]);
   }
-
-  // 3. Vertical stacks (matching up-and-down on a reel)
   for (let c = 0; c < cols; c++) {
     const col = (reelMatrix[c] || []).slice(0, rows);
-    if (col.length === 3) {
-      checkLine("REEL_" + (c + 1) + "_STACK", col);
-    }
+    if (col.length === 3) scoreLine("REEL_" + (c + 1) + "_STACK", col);
   }
 
   return { totalPayout, bonusTriggers, hits };
