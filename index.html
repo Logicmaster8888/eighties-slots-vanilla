@@ -8,56 +8,82 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="cabinet-80s">
-    <header class="header-plate">
-      <div class="brand">80s Slots</div>
-      <div class="header-actions">
-        <button id="session-btn" type="button">Guest</button>
-        <button id="turbo-btn" type="button" aria-pressed="false">Turbo: Off</button>
-        <button id="mute-btn" type="button" aria-pressed="false">Audio: On</button>
-        <button id="roots-btn" type="button">Paytable &amp; Sim</button>
-      </div>
-    </header>
+  <div class="rig-stage">
+    <main class="cabinet-80s">
+      <header class="header-plate">
+        <div class="brand">80s Slots</div>
+        <div class="header-actions">
+          <button id="session-btn" type="button">Guest</button>
+          <button id="turbo-btn" type="button" aria-pressed="false">Turbo: Off</button>
+          <button id="mute-btn" type="button" aria-pressed="false">Audio: On</button>
+          <button id="roots-btn" type="button">Paytable &amp; Sim</button>
+        </div>
+      </header>
 
-    <section class="window-frame" aria-label="80s Slots reel row">
-      <div class="row-rail">
-        <span class="arrow">▸</span>
-        <span class="row-label">PAY ROW</span>
-        <span class="arrow">◂</span>
+      <div class="mult-rail" id="mult-rail" aria-label="Multiplier ladder">
+        <span data-mult="1">x1</span>
+        <span data-mult="2">x2</span>
+        <span data-mult="3">x3</span>
+        <span data-mult="5">x5</span>
+        <span data-mult="10">x10</span>
+        <span data-mult="25">x25</span>
       </div>
-      <div class="reels-row">
-        <div class="reel-slot"><div class="reel-strip" id="reel-0"></div></div>
-        <div class="reel-slot"><div class="reel-strip" id="reel-1"></div></div>
-        <div class="reel-slot"><div class="reel-strip" id="reel-2"></div></div>
-      </div>
-    </section>
 
-    <section class="deck">
-      <div class="meters">
-        <div class="meter"><span>Bankroll</span><strong id="bankroll">$1000</strong></div>
-        <div class="meter"><span>Bet</span><strong id="bet">$25</strong></div>
-        <div class="meter"><span>Max Win</span><strong id="max-win">$0</strong></div>
-        <div class="meter"><span>RTP</span><strong id="rtp">0.0%</strong></div>
-      </div>
-      <div class="actions">
-        <button id="bet-down" type="button">-$25</button>
-        <button id="bet-up" type="button">+$25</button>
-        <button id="nudge-btn" type="button" disabled>Nudge R3</button>
-        <button id="reset-btn" type="button">Reset</button>
-        <button id="spin-btn" class="spin-btn" type="button">SPIN</button>
-      </div>
-    </section>
+      <section class="window-frame" aria-label="80s Slots reel row">
+        <div class="row-rail">
+          <span class="arrow">▸</span>
+          <span class="row-label">PAY ROW</span>
+          <span class="arrow">◂</span>
+        </div>
+        <div class="reels-row">
+          <div class="reel-slot"><div class="reel-strip" id="reel-0"></div></div>
+          <div class="reel-slot"><div class="reel-strip" id="reel-1"></div></div>
+          <div class="reel-slot"><div class="reel-strip" id="reel-2"></div></div>
+        </div>
+      </section>
 
-    <div class="status" id="status">Memory-only session active. Press SPIN or Space.</div>
+      <section class="deck">
+        <div class="meters">
+          <div class="meter"><span>Bankroll</span><strong id="bankroll">$1000</strong></div>
+          <div class="meter"><span>Bet</span><strong id="bet">$25</strong></div>
+          <div class="meter"><span>Bonus</span><strong id="bonus-left">0</strong></div>
+          <div class="meter"><span>Max Win</span><strong id="max-win">$0</strong></div>
+          <div class="meter"><span>RTP</span><strong id="rtp">0.0%</strong></div>
+        </div>
+        <div class="actions">
+          <button id="bet-down" type="button">-$25</button>
+          <button id="bet-up" type="button">+$25</button>
+          <button id="nudge-btn" type="button" disabled>Nudge R3</button>
+          <button id="reset-btn" type="button">Reset</button>
+          <button id="spin-btn" class="spin-btn" type="button">SPIN</button>
+        </div>
+      </section>
 
-    <section class="ledger">
-      <div class="ledger-head">
-        <span id="telemetry-line">Spins: 0 · Streak: 0</span>
-        <span id="state-badge">STATE: IDLE</span>
+      <div class="status" id="status">Memory-only session active. 3x 888 triggers 5 Bonus Spins.</div>
+
+      <section class="ledger">
+        <div class="ledger-head">
+          <span id="telemetry-line">Spins: 0 · Streak: 0</span>
+          <span id="state-badge">STATE: IDLE</span>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+      </section>
+    </main>
+
+    <aside class="lever-assembly" aria-label="Pull lever">
+      <div class="lever-housing"></div>
+      <div class="lever-arm" id="lever-arm">
+        <div class="lever-shaft"></div>
+        <button
+          id="lever-knob"
+          class="lever-knob"
+          type="button"
+          aria-label="Pull lever to spin"
+          title="Drag down or click to pull lever"
+        ></button>
       </div>
-      <ul id="history-list" class="history-list"></ul>
-    </section>
-  </main>
+    </aside>
+  </div>
 
   <dialog id="session-modal" class="modal-80s">
     <div class="modal-head">
