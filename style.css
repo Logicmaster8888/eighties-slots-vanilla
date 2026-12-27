@@ -513,3 +513,11 @@ body::after {
   height: var(--cell-h) !important;
   border-radius: 8px;
 }
+
+.window-frame.grid-3x3 .reel-slot {
+  height: calc(var(--cell-h) * 3) !important;
+  overflow: hidden !important;
+}
+.window-frame.grid-3x3 .reel-strip {
+  padding-block: var(--cell-h);
+}

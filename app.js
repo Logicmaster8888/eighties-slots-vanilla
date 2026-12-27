@@ -131,6 +131,9 @@ function resolveRow(row, wager, isNudge) {
   const matrix3x3 = buildMatrix3x3(row);
   const paytableMap = typeof PAYTABLE === "object" && PAYTABLE ? PAYTABLE : {};
   const patternEval = evaluatePatterns(matrix3x3, wager, state.activeMult || 1, paytableMap);
+  if (typeof win === "number" && patternEval && typeof patternEval.totalPayout === "number") {
+    win = patternEval.totalPayout;
+  }
   state.phase = 'EVALUATING'; syncUI();
   const { win, label } = evaluateRow(row, wager);
   state.totalReturned += win; state.bankroll += win; state.spinsCount += 1;
@@ -165,6 +168,23 @@ function selectBet(targetBet, stackMode = false) {
 }
 
 
+
+
+function render3RowCells(reelEl, colSymbols) {
+  if (!reelEl) return;
+  const cells = reelEl.querySelectorAll(".cell");
+  if (cells.length >= 3) {
+    const mid = Math.floor(cells.length / 2);
+    [-1, 0, 1].forEach((offset, idx) => {
+      const target = cells[mid + offset];
+      const sym = colSymbols[idx];
+      if (target && sym) {
+        const symObj = typeof sym === "string" ? (SYMBOLS.find((s) => s.id === sym) || { id: sym, label: sym }) : sym;
+        target.dataset.sym = symObj.id;
+      }
+    });
+  }
+}
 
 function buildMatrix3x3(rowOrReels) {
   const base = Array.isArray(rowOrReels) ? rowOrReels : (state.lastRow || []);
