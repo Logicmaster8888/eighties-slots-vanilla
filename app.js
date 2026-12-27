@@ -103,7 +103,7 @@ function syncUI() {
   $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-  $('bet-up').disabled = busy || state.bet >= state.bankroll;
+  $("bet-up")?.disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
   $('nudge-btn').disabled = state.phase !== 'NUDGE_READY' || state.bankroll < cost;
   $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
@@ -196,7 +196,7 @@ $('nudge-btn').addEventListener('click', () => {
   reelEls[2].style.transform = `translate3d(0, ${stopOffset}px, 0)`;
   resolveRow(state.lastRow, cost, true);
 });
-$('bet-up').addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
+$("bet-up")?.addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
 $('reset-btn').addEventListener('click', () => { state.reservedBet = 0;
@@ -257,3 +257,41 @@ $("bet-clear")?.addEventListener("click", () => {
     syncUI();
   }
 });
+
+const leverArm = $("lever-arm");
+const leverKnob = $("lever-knob");
+let leverDrag = null;
+function pullLever() {
+  if (!leverArm || !leverKnob || leverKnob.disabled) return;
+  leverArm.classList.remove("dragging");
+  leverArm.classList.add("pulled");
+  leverArm.style.transform = "translateY(-100%) rotate(138deg)";
+  audio.lever?.();
+  spin();
+  setTimeout(() => { leverArm.classList.remove("pulled"); leverArm.style.transform = ""; }, 360);
+}
+leverKnob?.addEventListener("pointerdown", (e) => {
+  if (leverKnob.disabled) return;
+  e.preventDefault();
+  leverKnob.setPointerCapture(e.pointerId);
+  leverDrag = { startY: e.clientY, angle: 0, moved: false };
+  leverArm?.classList.add("dragging");
+});
+leverKnob?.addEventListener("pointermove", (e) => {
+  if (!leverDrag) return;
+  const dy = Math.max(0, e.clientY - leverDrag.startY);
+  if (dy > 6) leverDrag.moved = true;
+  leverDrag.angle = Math.min(138, (dy / 110) * 138);
+  if (leverArm) leverArm.style.transform = "translateY(-100%) rotate(" + leverDrag.angle.toFixed(1) + "deg)";
+});
+const endLeverDrag = () => {
+  if (!leverDrag) return;
+  const { angle, moved } = leverDrag;
+  leverDrag = null;
+  leverArm?.classList.remove("dragging");
+  if (moved && angle >= 75) pullLever();
+  else if (leverArm) leverArm.style.transform = "";
+};
+leverKnob?.addEventListener("pointerup", endLeverDrag);
+leverKnob?.addEventListener("pointercancel", endLeverDrag);
+leverKnob?.addEventListener("click", () => { if (!leverDrag) pullLever(); });

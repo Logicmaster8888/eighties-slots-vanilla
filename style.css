@@ -107,3 +107,65 @@ button.max-btn {
   color: #fde047;
   background: linear-gradient(180deg, #78350f, #451a03);
 }
+
+.rig-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 960px;
+  width: 100%;
+}
+.lever-assembly {
+  position: relative;
+  width: 72px;
+  height: 290px;
+  flex: 0 0 72px;
+  margin-left: -4px;
+  user-select: none;
+  touch-action: none;
+}
+.lever-housing {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 92px;
+  border-radius: 0 14px 14px 0;
+  background: linear-gradient(180deg, #e4e4e7 0%, #71717a 55%, #27272a 100%);
+  border: 3px solid #f59e0b;
+  border-left: none;
+}
+.lever-arm {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 14px;
+  height: 132px;
+  transform-origin: 50% 0%;
+  transform: translateY(-100%) rotate(0deg);
+  transition: transform 280ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  z-index: 2;
+}
+.lever-arm.dragging, .lever-arm.pulled { transition: transform 90ms ease-out; }
+.lever-shaft {
+  position: absolute;
+  left: 2px;
+  bottom: 18px;
+  width: 10px;
+  height: 114px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #71717a 0%, #ffffff 45%, #3f3f46 100%);
+}
+.lever-knob {
+  position: absolute;
+  left: -13px;
+  top: -16px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #fecaca;
+  background: radial-gradient(circle at 32% 28%, #fca5a5 0%, #ef4444 42%, #7f1d1d 100%);
+}
+.lever-assembly.disabled { opacity: 0.45; pointer-events: none; }
