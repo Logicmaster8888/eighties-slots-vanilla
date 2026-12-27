@@ -401,10 +401,6 @@ $('run-sim-btn').addEventListener('click', () => {
 
 $('spin-btn').addEventListener('click', spin);
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !rootsModal.open && !sessionModal.open) { e.preventDefault(); spin(); } });
-
-document.querySelectorAll(".bet-preset").forEach((btn) => {
-  btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
-});
 $("bet-max")?.addEventListener("click", () => {
   const available = state.bankroll + (state.reservedBet || 0);
   if (available <= 0) return;
@@ -429,27 +425,18 @@ $("bet-clear")?.addEventListener("click", () => {
 
 // === LEVER ===
 // === CANONICAL BETTING WIRING ===
-window.addEventListener("DOMContentLoaded", () => {
-  if (window.__betStackWired) return;
-  window.__betStackWired = true;
+if (!window.__eightiesBetWired) {
+  window.__eightiesBetWired = true;
   document.querySelectorAll(".bet-preset").forEach((btn) => {
     btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
   });
   document.getElementById("bet-max")?.addEventListener("click", () => {
+    if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
     if (state.bankroll < 5) return;
     selectBet(state.bankroll, false);
   });
-  document.getElementById("bet-clear")?.addEventListener("click", () => selectBet(0, false));
-
-  const spinBtn = document.getElementById("spin-btn");
-  if (spinBtn && typeof syncUI === "function") {
-    const _origSync = syncUI;
-    window.syncUI = function() {
-      _origSync();
-      const inBonus = (state.bonusSpins || 0) > 0;
-      const busy = state.phase === "SLIDING" || state.phase === "EVALUATING";
-      spinBtn.disabled = busy || (!inBonus && ((state.bet || 0) < 5 || state.bankroll < state.bet));
-    };
-    window.syncUI();
-  }
-});
+  document.getElementById("bet-clear")?.addEventListener("click", () => {
+    if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
+    selectBet(0, false);
+  });
+}
