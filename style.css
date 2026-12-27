@@ -461,3 +461,43 @@ body::after {
   height: var(--cell-h) !important;
   transform: none !important;
 }
+
+/* === REELS-ROW 3X3 FIX === */
+.window-frame.grid-3x3 {
+  display: block !important;
+  position: relative;
+  padding: 12px;
+}
+.window-frame.grid-3x3 .reels-row {
+  --cell-h: 64px;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch;
+}
+.window-frame.grid-3x3 .reel-slot {
+  height: calc(var(--cell-h) * 3) !important;
+  min-height: calc(var(--cell-h) * 3) !important;
+  max-height: calc(var(--cell-h) * 3) !important;
+  overflow: hidden !important;
+  position: relative;
+}
+.window-frame.grid-3x3 .cell,
+.window-frame.grid-3x3 .reel-cell,
+.window-frame.grid-3x3 .symbol-cell {
+  flex: 0 0 var(--cell-h) !important;
+  height: var(--cell-h) !important;
+  min-height: var(--cell-h) !important;
+  max-height: var(--cell-h) !important;
+  line-height: var(--cell-h) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.window-frame.grid-3x3 .row-rail {
+  top: calc(var(--cell-h) + 12px) !important;
+  height: var(--cell-h) !important;
+  transform: none !important;
+  pointer-events: none;
+  z-index: 3;
+}
