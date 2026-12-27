@@ -121,15 +121,7 @@ button.max-btn {
   max-width: 960px;
   width: 100%;
 }
-.lever-assembly {
-  position: relative;
-  width: 72px;
-  height: 290px;
-  flex: 0 0 72px;
-  margin-left: -4px;
-  user-select: none;
-  touch-action: none;
-}
+
 .lever-housing {
   position: absolute;
   left: -8px;
@@ -142,17 +134,7 @@ button.max-btn {
   border: 3px solid #f59e0b;
   border-left: none;
 }
-.lever-arm {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  width: 14px;
-  height: 132px;
-  transform-origin: 50% 0%;
-  transform: translateY(-100%) rotate(0deg);
-  transition: transform 280ms cubic-bezier(0.22, 1.28, 0.36, 1);
-  z-index: 2;
-}
+
 .lever-arm.dragging, .lever-arm.pulled { transition: transform 90ms ease-out; }
 .lever-shaft {
   position: absolute;
@@ -234,4 +216,29 @@ body::after {
 .lever-arm.dragging,
 .lever-arm.pulled {
   transition: transform 75ms ease-out;
+}
+
+.lever-assembly {
+  position: relative;
+  width: 84px;
+  height: 340px;
+  flex: 0 0 84px;
+  margin-left: -4px;
+  user-select: none;
+  touch-action: none;
+}
+.lever-arm {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  width: 14px;
+  height: 128px;
+  transform-origin: 50% 0%;
+  transform: rotate(-155deg);
+  transition: transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1);
+  z-index: 3;
+}
+.lever-arm.dragging,
+.lever-arm.pulled {
+  transition: transform 80ms ease-out;
 }

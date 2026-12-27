@@ -103,7 +103,7 @@ function syncUI() {
   $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-  $("bet-up")?.disabled = busy || state.bet >= state.bankroll;
+  ($("bet-up") || {}).disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
   $('nudge-btn').disabled = state.phase !== 'NUDGE_READY' || state.bankroll < cost;
   $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
@@ -258,68 +258,68 @@ $("bet-clear")?.addEventListener("click", () => {
   }
 });
 
+// === LEVER ===
 const leverArm = $("lever-arm");
 const leverKnob = $("lever-knob");
-const LEVER_REST = -72;
-const LEVER_PULL = 58;
-let leverDrag = null;
-let leverSpinLock = false;
+const LEVER_UP = -155;
+const LEVER_DOWN = 18;
+let drag = null;
+let leverBusy = false;
 
-function pullLeverToSpin() {
-  if (!leverArm || !leverKnob || leverKnob.disabled || leverSpinLock) return;
-  leverSpinLock = true;
-  leverArm.classList.remove("dragging");
-  leverArm.classList.add("pulled");
-  leverArm.style.transform = "rotate(" + LEVER_PULL + "deg)";
-  audio.lever?.();
+function setLeverAngle(deg, mode) {
+  if (!leverArm) return;
+  leverArm.classList.toggle("dragging", mode === "drag");
+  leverArm.classList.toggle("pulled", mode === "pull");
+  leverArm.style.transform = "rotate(" + deg + "deg)";
+}
+
+function fireLeverSpin() {
+  if (!leverKnob || leverKnob.disabled || leverBusy) return;
+  leverBusy = true;
+  setLeverAngle(LEVER_DOWN, "pull");
+  if (typeof audio !== "undefined" && typeof audio.lever === "function") audio.lever();
   spin();
   window.setTimeout(() => {
-    leverArm.classList.remove("pulled");
-    leverArm.style.transform = "rotate(" + LEVER_REST + "deg)";
-    leverSpinLock = false;
+    setLeverAngle(LEVER_UP, "spring");
+    leverBusy = false;
   }, 380);
 }
 
-if (leverArm) {
-  leverArm.style.transform = "rotate(" + LEVER_REST + "deg)";
-}
+setLeverAngle(LEVER_UP, "spring");
 
 leverKnob?.addEventListener("pointerdown", (e) => {
-  if (leverKnob.disabled || leverSpinLock) return;
+  if (leverKnob.disabled || leverBusy) return;
   e.preventDefault();
   leverKnob.setPointerCapture(e.pointerId);
-  leverDrag = { startY: e.clientY, angle: LEVER_REST, fired: false };
-  leverArm?.classList.add("dragging");
+  drag = { startY: e.clientY, angle: LEVER_UP, triggered: false };
+  setLeverAngle(LEVER_UP, "drag");
 });
 
 leverKnob?.addEventListener("pointermove", (e) => {
-  if (!leverDrag) return;
-  const dy = Math.max(0, e.clientY - leverDrag.startY);
-  const progress = Math.min(1, dy / 95);
-  leverDrag.angle = LEVER_REST + progress * (LEVER_PULL - LEVER_REST);
-  if (leverArm) {
-    leverArm.style.transform = "rotate(" + leverDrag.angle.toFixed(1) + "deg)";
-  }
-  if (!leverDrag.fired && progress >= 0.65) {
-    leverDrag.fired = true;
-    pullLeverToSpin();
+  if (!drag) return;
+  const dy = Math.max(0, e.clientY - drag.startY);
+  const t = Math.min(1, dy / 110);
+  drag.angle = LEVER_UP + t * (LEVER_DOWN - LEVER_UP);
+  setLeverAngle(drag.angle.toFixed(1), "drag");
+  if (!drag.triggered && t >= 0.72) {
+    drag.triggered = true;
+    fireLeverSpin();
   }
 });
 
-const releaseLever = () => {
-  if (!leverDrag) return;
-  const shouldSpin = !leverDrag.fired && leverDrag.angle >= 15;
-  leverDrag = null;
-  leverArm?.classList.remove("dragging");
-  if (shouldSpin) {
-    pullLeverToSpin();
-  } else if (!leverSpinLock && leverArm) {
-    leverArm.style.transform = "rotate(" + LEVER_REST + "deg)";
+function endLeverPointer() {
+  if (!drag) return;
+  const { angle, triggered } = drag;
+  drag = null;
+  if (!triggered && angle >= -35) {
+    fireLeverSpin();
+  } else if (!leverBusy) {
+    setLeverAngle(LEVER_UP, "spring");
   }
-};
+}
 
-leverKnob?.addEventListener("pointerup", releaseLever);
-leverKnob?.addEventListener("pointercancel", releaseLever);
+leverKnob?.addEventListener("pointerup", endLeverPointer);
+leverKnob?.addEventListener("pointercancel", endLeverPointer);
 leverKnob?.addEventListener("click", (e) => {
-  if (e.detail === 0) pullLeverToSpin();
+  if (e.detail === 0) fireLeverSpin();
 });
