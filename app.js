@@ -260,6 +260,7 @@ function resolveRow(row, wager = 0, isNudge = false) {
     state.bankroll += win;
     state.spinsCount += 1;
     state.maxWin = Math.max(state.maxWin, win);
+    if (row.every((s) => (typeof s === "string" ? s : s.id) === "EIGHT")) state.bonusSpins += 3;
     if (bonusSpins > 0) state.bonusSpins += bonusSpins;
 
     if (win > 0) {
@@ -298,6 +299,7 @@ function spin() {
     state.lastBet = wager;
     state.bankroll -= wager;
     state.totalWagered += wager;
+    state.bet = 0;
     state.bet = 0;
   }
   saveSession();
