@@ -101,7 +101,7 @@ function renderLedger() {
 function syncUI() {
   const busy = state.phase === 'SLIDING' || state.phase === 'EVALUATING';
   const cost = nudgeCost(state.lastBet);
-  if (state.bankroll > 0 && state.bet > state.bankroll) state.bet = Math.max(25, Math.floor(state.bankroll / 25) * 25 || 25);
+  const _avail = state.bankroll + (state.reservedBet || 0); if (_avail > 0 && state.bet > _avail) state.bet = Math.max(25, Math.floor(state.bankroll / 25) * 25 || 25);
   $('session-btn').textContent = state.handle ? `Session: ${state.handle}` : 'Guest';
   $('bankroll').textContent = `$${state.bankroll}`;
   $('bet').textContent = `$${state.bet}`;
@@ -127,9 +127,49 @@ reelEls.forEach((el, i) => { renderStrip(el, buildStrip(state.lastRow[i])); el.s
 renderLedger();
 syncUI();
 
+
+const STORAGE_KEY = "eighties_slots_session_v1";
+function saveSession() {
+  try {
+    const payload = {
+      bankroll: state.bankroll,
+      reservedBet: state.reservedBet || 0,
+      bet: state.bet,
+      bonusSpins: state.bonusSpins || 0,
+      spinsCount: state.spinsCount || 0,
+      streak: state.streak || 0,
+      totalWagered: state.totalWagered || 0,
+      totalReturned: state.totalReturned || 0,
+      maxWin: state.maxWin || 0,
+      history: (state.history || []).slice(-25),
+      lastRow: state.lastRow
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch (_) {}
+}
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (typeof d.bankroll === "number") state.bankroll = d.bankroll;
+    if (typeof d.reservedBet === "number") state.reservedBet = d.reservedBet;
+    if (typeof d.bet === "number") state.bet = d.bet;
+    if (typeof d.bonusSpins === "number") state.bonusSpins = d.bonusSpins;
+    if (typeof d.spinsCount === "number") state.spinsCount = d.spinsCount;
+    if (typeof d.streak === "number") state.streak = d.streak;
+    if (typeof d.totalWagered === "number") state.totalWagered = d.totalWagered;
+    if (typeof d.totalReturned === "number") state.totalReturned = d.totalReturned;
+    if (typeof d.maxWin === "number") state.maxWin = d.maxWin;
+    if (Array.isArray(d.history)) state.history = d.history;
+    if (Array.isArray(d.lastRow) && d.lastRow.length === 3) state.lastRow = d.lastRow;
+  } catch (_) {}
+}
+
 function releaseSpinLock() {
   state.phase = "IDLE";
   state.handle = null;
+  saveSession();
   if (typeof syncUI === "function") syncUI();
 }
 function resolveRow(row, wager = 0, isNudge = false) {
@@ -297,7 +337,7 @@ document.getElementById("nudge-btn")?.addEventListener('click', () => {
 });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
-$('reset-btn').addEventListener('click', () => { state.reservedBet = 0;
+$('reset-btn').addEventListener('click', () => { try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} state.reservedBet = 0;
   Object.assign(state, { bankroll: DEFAULT_BANKROLL, bet: 25, totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0, history: [], phase: 'IDLE' });
   $('status').textContent = 'Memory session reset to $1000.'; renderLedger(); syncUI();
 });
@@ -421,3 +461,6 @@ leverKnob?.addEventListener("click", (e) => {
   if (e.detail === 0) triggerLeverSpin();
 });
 
+
+loadSession();
+if (typeof syncUI === "function") syncUI();
