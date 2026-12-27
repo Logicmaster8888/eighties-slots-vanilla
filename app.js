@@ -1,3 +1,9 @@
+function setElState(id, { disabled, text } = {}) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (typeof disabled === "boolean") el.disabled = disabled;
+  if (typeof text === "string") el.textContent = text;
+}
 const CELL_H = 44;
 const ROWS_VISIBLE = 5;
 const STRIP_LEN = 32;
@@ -104,7 +110,7 @@ function syncUI() {
   $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-  ($("bet-up") || {}).disabled = busy || state.bet >= state.bankroll;
+  document.getElementById("bet-up")?.disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
   $('nudge-btn').disabled = state.phase !== "IDLE" || state.bankroll < cost;
   $('nudge-btn').textContent = `Nudge R3 ($${cost})`;
