@@ -424,24 +424,3 @@ $("bet-clear")?.addEventListener("click", () => {
 });
 
 // === LEVER ===
-// === CANONICAL BETTING WIRING ===
-window.addEventListener("DOMContentLoaded", () => {
-  if (window.__betStackWired) return;
-  window.__betStackWired = true;
-
-  document.querySelectorAll(".bet-preset").forEach((btn) => {
-    btn.addEventListener("click", () => selectBet(Number(btn.dataset.bet), true));
-  });
-
-  document.getElementById("bet-max")?.addEventListener("click", () => {
-    if (state.bankroll <= 0) return;
-    selectBet(state.bankroll, false);
-  });
-
-  document.getElementById("bet-clear")?.addEventListener("click", () => {
-    if (state.phase === "SLIDING" || state.phase === "EVALUATING" || (state.bonusSpins || 0) > 0) return;
-    state.bet = state.bankroll >= 10 ? 10 : state.bankroll;
-    if (typeof saveSession === "function") saveSession();
-    if (typeof syncUI === "function") syncUI();
-  });
-});

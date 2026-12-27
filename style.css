@@ -418,56 +418,11 @@ body::after {
   }
 }
 
-/* === GRID 3X3 OVERRIDE === */
-.window-frame,
-.window-frame.grid-3x3,
-.reels,
-.reel-grid {
-  --cell-h: 72px;
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 12px !important;
-  align-items: stretch !important;
-}
-.reel,
-.reel-slot,
-.reel-window {
-  height: calc(var(--cell-h) * 3) !important;
-  min-height: calc(var(--cell-h) * 3) !important;
-  max-height: calc(var(--cell-h) * 3) !important;
-  overflow: hidden !important;
-  position: relative !important;
-}
-.reel-strip,
-.reel-track,
-.strip {
-  display: flex !important;
-  flex-direction: column !important;
-}
-.reel-cell,
-.symbol-cell,
-.reel-item,
-.cell {
-  flex: 0 0 var(--cell-h) !important;
-  height: var(--cell-h) !important;
-  min-height: var(--cell-h) !important;
-  line-height: var(--cell-h) !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-.row-rail {
-  top: var(--cell-h) !important;
-  height: var(--cell-h) !important;
-  transform: none !important;
-}
 
-
-
-/* === CANONICAL 3X3 LAYOUT === */
+/* === 3X3 CABINET === */
 .window-frame.grid-3x3 { --cell-h: 64px; --pad: 10px; position: relative; padding: var(--pad); box-sizing: border-box; }
-.window-frame.grid-3x3 .reels-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; align-items: start !important; }
-.window-frame.grid-3x3 .reel-slot { height: calc(var(--cell-h) * 3) !important; min-height: calc(var(--cell-h) * 3) !important; max-height: calc(var(--cell-h) * 3) !important; overflow: hidden !important; position: relative; }
-.window-frame.grid-3x3 .reel-strip { display: flex !important; flex-direction: column !important; gap: 0 !important; width: 100%; }
-.window-frame.grid-3x3 .cell, .window-frame.grid-3x3 .reel-cell, .window-frame.grid-3x3 .symbol-cell { flex: 0 0 var(--cell-h) !important; height: var(--cell-h) !important; min-height: var(--cell-h) !important; max-height: var(--cell-h) !important; line-height: 1 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
-.window-frame.grid-3x3 .row-rail { left: var(--pad); right: var(--pad); top: calc(var(--pad) + var(--cell-h)) !important; height: var(--cell-h) !important; transform: none !important; pointer-events: none; z-index: 2; }
+.window-frame.grid-3x3 .reels-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.window-frame.grid-3x3 .reel-slot { height: calc(var(--cell-h) * 3); overflow: hidden; position: relative; }
+.window-frame.grid-3x3 .reel-strip { display: flex; flex-direction: column; gap: 0; width: 100%; }
+.window-frame.grid-3x3 .cell, .window-frame.grid-3x3 .reel-cell, .window-frame.grid-3x3 .symbol-cell { flex: 0 0 var(--cell-h); height: var(--cell-h); display: flex; align-items: center; justify-content: center; }
+.window-frame.grid-3x3 .row-rail { left: var(--pad); right: var(--pad); top: calc(var(--pad) + var(--cell-h)); height: var(--cell-h); pointer-events: none; z-index: 2; }
