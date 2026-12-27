@@ -103,7 +103,6 @@ function syncUI() {
   $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-  $('bet-down').disabled = busy || state.bet <= 25;
   $('bet-up').disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
   $('nudge-btn').disabled = state.phase !== 'NUDGE_READY' || state.bankroll < cost;
@@ -181,7 +180,6 @@ $('nudge-btn').addEventListener('click', () => {
   reelEls[2].style.transform = `translate3d(0, ${stopOffset}px, 0)`;
   resolveRow(state.lastRow, cost, true);
 });
-$('bet-down').addEventListener('click', () => { state.bet = Math.max(25, state.bet - 25); syncUI(); });
 $('bet-up').addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
