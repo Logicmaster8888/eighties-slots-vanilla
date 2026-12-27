@@ -7,15 +7,7 @@ const SYMBOLS = [
   { id: 'CHERRY',  label: 'CHERRY',  payout3: 6,  weight: 16 },
   { id: 'LEMON',   label: 'LEMON',   payout3: 4,  weight: 18 },
 ];
-
 const TOTAL_WEIGHT = SYMBOLS.reduce((acc, s) => acc + s.weight, 0);
-const PAYLINES = [
-  { name: 'MID',  coords: [[0, 1], [1, 1], [2, 1]] },
-  { name: 'TOP',  coords: [[0, 0], [1, 0], [2, 0]] },
-  { name: 'BOT',  coords: [[0, 2], [1, 2], [2, 2]] },
-  { name: 'DIA1', coords: [[0, 0], [1, 1], [2, 2]] },
-  { name: 'DIA2', coords: [[0, 2], [1, 1], [2, 0]] },
-];
 
 function createRng(seed) {
   let a = seed >>> 0;
@@ -37,52 +29,32 @@ function pickWeighted(rng) {
   return SYMBOLS[SYMBOLS.length - 1];
 }
 
-function evaluateGrid(grid, bet) {
-  const lineBet = Math.max(1, Math.round(bet / PAYLINES.length));
-  let totalWin = 0;
-  const hitLines = [];
-
-  for (const line of PAYLINES) {
-    const syms = line.coords.map(([r, row]) => grid[r][row]);
-    const nonWilds = syms.filter((s) => s.id !== 'WILD');
-
-    if (nonWilds.length === 0) {
-      totalWin += lineBet * 35;
-      hitLines.push(line.name);
-      continue;
-    }
-    const targetId = nonWilds[0].id;
-    if (nonWilds.every((s) => s.id === targetId)) {
-      const base = SYMBOLS.find((s) => s.id === targetId);
-      totalWin += lineBet * base.payout3;
-      hitLines.push(line.name);
-    } else if (syms[0].id === 'CHERRY' && syms[1].id === 'CHERRY') {
-      totalWin += lineBet * 2;
-      hitLines.push(line.name);
-    }
+function evaluateRow(row, bet) {
+  const nonWilds = row.filter((s) => s.id !== 'WILD');
+  if (nonWilds.length === 0) return { win: bet * 35, label: '3x WILD' };
+  const targetId = nonWilds[0].id;
+  if (nonWilds.every((s) => s.id === targetId)) {
+    const sym = SYMBOLS.find((s) => s.id === targetId);
+    return { win: bet * sym.payout3, label: `3x ${sym.label}` };
   }
-  return { totalWin, hitLines };
+  if (row[0].id === 'CHERRY' && row[1].id === 'CHERRY') {
+    return { win: bet * 2, label: '2x CHERRY' };
+  }
+  return { win: 0, label: null };
 }
 
 self.onmessage = ({ data }) => {
   const { seed, spins = 100000, bet = 25 } = data;
   const rng = createRng(seed);
-  let wagered = 0;
-  let returned = 0;
-  let hits = 0;
-  let maxWin = 0;
+  let wagered = 0, returned = 0, hits = 0, maxWin = 0;
 
   for (let i = 0; i < spins; i++) {
     wagered += bet;
-    const grid = [
-      [pickWeighted(rng), pickWeighted(rng), pickWeighted(rng)],
-      [pickWeighted(rng), pickWeighted(rng), pickWeighted(rng)],
-      [pickWeighted(rng), pickWeighted(rng), pickWeighted(rng)],
-    ];
-    const { totalWin } = evaluateGrid(grid, bet);
-    returned += totalWin;
-    if (totalWin > 0) hits++;
-    if (totalWin > maxWin) maxWin = totalWin;
+    const row = [pickWeighted(rng), pickWeighted(rng), pickWeighted(rng)];
+    const { win } = evaluateRow(row, bet);
+    returned += win;
+    if (win > 0) hits++;
+    if (win > maxWin) maxWin = win;
   }
 
   self.postMessage({

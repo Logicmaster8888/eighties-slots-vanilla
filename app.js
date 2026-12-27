@@ -24,11 +24,7 @@ function createRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-function nextSeed() {
-  return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-}
-
+const nextSeed = () => (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
 const audio = {
@@ -57,67 +53,37 @@ const audio = {
   },
   tick() { this.tone('square', 640 + Math.random() * 120, null, 0.018, 0.02); },
   stop(i) { this.tone('triangle', 180 - i * 20, 60, 0.1, 0.12); },
-  win(big) {
-    const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
-    notes.forEach((f, i) => this.tone('sawtooth', f, null, 0.2, 0.04, i * 0.07));
-  },
+  win(big) { (big ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99]).forEach((f, i) => this.tone('sawtooth', f, null, 0.2, 0.04, i * 0.07)); },
 };
 
 const $ = (id) => document.getElementById(id);
 const reelEls = [0, 1, 2].map((i) => $(`reel-${i}`));
-
 const state = {
-  phase: 'IDLE',
-  handle: null,
-  seed: nextSeed(),
-  bankroll: DEFAULT_BANKROLL,
-  bet: 25,
-  totalWagered: 0,
-  totalReturned: 0,
-  spinsCount: 0,
-  streak: 0,
-  maxWin: 0,
-  turbo: false,
-  lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]],
-  lastBet: 25,
-  history: [],
+  phase: 'IDLE', handle: null, seed: nextSeed(), bankroll: DEFAULT_BANKROLL, bet: 25,
+  totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0,
+  turbo: false, lastRow: [SYMBOLS[6], SYMBOLS[1], SYMBOLS[6]], lastBet: 25, history: [],
 };
-
 let rng = createRng(state.seed);
 const pickWeighted = () => {
   let r = rng() * TOTAL_WEIGHT;
-  for (const s of SYMBOLS) {
-    r -= s.weight;
-    if (r <= 0) return s;
-  }
+  for (const s of SYMBOLS) { r -= s.weight; if (r <= 0) return s; }
   return SYMBOLS[SYMBOLS.length - 1];
 };
-
-function buildStrip(targetSym) {
-  const strip = Array.from({ length: STRIP_LEN }, pickWeighted);
-  strip[STOP_IDX] = targetSym;
-  return strip;
-}
-
-function renderStrip(el, strip) {
-  el.innerHTML = strip.map((s) => `<div class="cell" data-id="${s.id}">${s.glyph}</div>`).join('');
-}
+const buildStrip = (sym) => { const s = Array.from({ length: STRIP_LEN }, pickWeighted); s[STOP_IDX] = sym; return s; };
+const renderStrip = (el, s) => { el.innerHTML = s.map((x) => `<div class="cell" data-id="${x.id}">${x.glyph}</div>`).join(''); };
+const nudgeCost = (bet) => Math.max(5, Math.round(bet * 0.2));
 
 function evaluateRow(row, bet) {
   const nonWilds = row.filter((s) => s.id !== 'WILD');
   if (nonWilds.length === 0) return { win: bet * 35, label: '3x WILD' };
-  const targetId = nonWilds[0].id;
-  if (nonWilds.every((s) => s.id === targetId)) {
-    const sym = SYMBOLS.find((s) => s.id === targetId);
+  const id = nonWilds[0].id;
+  if (nonWilds.every((s) => s.id === id)) {
+    const sym = SYMBOLS.find((s) => s.id === id);
     return { win: bet * sym.payout3, label: `3x ${sym.label}` };
   }
-  if (row[0].id === 'CHERRY' && row[1].id === 'CHERRY') {
-    return { win: bet * 2, label: '2x CHERRY' };
-  }
+  if (row[0].id === 'CHERRY' && row[1].id === 'CHERRY') return { win: bet * 2, label: '2x CHERRY' };
   return { win: 0, label: null };
 }
-
-const nudgeCost = (bet) => Math.max(5, Math.round(bet * 0.2));
 
 function renderLedger() {
   $('history-list').innerHTML = state.history.length
@@ -128,22 +94,15 @@ function renderLedger() {
 function syncUI() {
   const busy = state.phase === 'SLIDING' || state.phase === 'EVALUATING';
   const cost = nudgeCost(state.lastBet);
-
-  if (state.bankroll > 0 && state.bet > state.bankroll) {
-    state.bet = Math.max(25, Math.floor(state.bankroll / 25) * 25 || 25);
-  }
-
+  if (state.bankroll > 0 && state.bet > state.bankroll) state.bet = Math.max(25, Math.floor(state.bankroll / 25) * 25 || 25);
   $('session-btn').textContent = state.handle ? `Session: ${state.handle}` : 'Guest';
   $('bankroll').textContent = `$${state.bankroll}`;
   $('bet').textContent = `$${state.bet}`;
   $('max-win').textContent = `$${state.maxWin}`;
-  const rtp = state.totalWagered > 0 ? ((state.totalReturned / state.totalWagered) * 100).toFixed(1) : '0.0';
-  $('rtp').textContent = `${rtp}%`;
-  const streak = state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0';
-  $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${streak}`;
+  $('rtp').textContent = `${state.totalWagered > 0 ? ((state.totalReturned / state.totalWagered) * 100).toFixed(1) : '0.0'}%`;
+  $('telemetry-line').textContent = `Spins: ${state.spinsCount} · Streak: ${state.streak > 0 ? `+${state.streak}W` : state.streak < 0 ? `${state.streak}L` : '0'}`;
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
-
   $('bet-down').disabled = busy || state.bet <= 25;
   $('bet-up').disabled = busy || state.bet >= state.bankroll;
   $('reset-btn').disabled = busy;
@@ -157,28 +116,16 @@ function syncUI() {
   $('mute-btn').textContent = `Audio: ${audio.muted ? 'Off' : 'On'}`;
 }
 
-$('paytable-rows').innerHTML = SYMBOLS.map((s) => {
-  const pct = ((s.weight / TOTAL_WEIGHT) * 100).toFixed(1);
-  return `<tr><td>${s.glyph} ${s.label}</td><td>${s.payout3}x</td><td>${pct}%</td></tr>`;
-}).join('');
-
+$('paytable-rows').innerHTML = SYMBOLS.map((s) => `<tr><td>${s.glyph} ${s.label}</td><td>${s.payout3}x</td><td>${((s.weight / TOTAL_WEIGHT) * 100).toFixed(1)}%</td></tr>`).join('');
 const stopOffset = -STOP_IDX * CELL_H;
-reelEls.forEach((el, i) => {
-  renderStrip(el, buildStrip(state.lastRow[i]));
-  el.style.transform = `translate3d(0, ${stopOffset}px, 0)`;
-});
+reelEls.forEach((el, i) => { renderStrip(el, buildStrip(state.lastRow[i])); el.style.transform = `translate3d(0, ${stopOffset}px, 0)`; });
 renderLedger();
 syncUI();
 
 function resolveRow(row, wager, isNudge) {
-  state.phase = 'EVALUATING';
-  syncUI();
-
+  state.phase = 'EVALUATING'; syncUI();
   const { win, label } = evaluateRow(row, wager);
-  state.totalReturned += win;
-  state.bankroll += win;
-  state.spinsCount += 1;
-
+  state.totalReturned += win; state.bankroll += win; state.spinsCount += 1;
   if (win > 0) {
     state.maxWin = Math.max(state.maxWin, win);
     state.streak = state.streak > 0 ? state.streak + 1 : 1;
@@ -190,44 +137,26 @@ function resolveRow(row, wager, isNudge) {
     state.streak = state.streak < 0 ? state.streak - 1 : -1;
     state.history.unshift({ summary: `${isNudge ? 'Nudge ' : 'Row '}$${wager}`, delta: `-$${wager}` });
     const cost = nudgeCost(state.lastBet);
-    if (!isNudge && state.bankroll >= cost) {
-      state.phase = 'NUDGE_READY';
-      $('status').textContent = `No hit on row — Nudge Reel 3 for $${cost} or spin.`;
-    } else {
-      state.phase = 'IDLE';
-      $('status').textContent = state.bankroll < 25 ? 'Out of bankroll — hit Reset.' : 'No hit on row — spin again.';
-    }
+    state.phase = !isNudge && state.bankroll >= cost ? 'NUDGE_READY' : 'IDLE';
+    $('status').textContent = state.phase === 'NUDGE_READY' ? `No hit on row — Nudge Reel 3 for $${cost} or spin.` : (state.bankroll < 25 ? 'Out of bankroll — hit Reset.' : 'No hit on row — spin again.');
   }
-
-  state.history = state.history.slice(0, 8);
-  renderLedger();
-  syncUI();
+  state.history = state.history.slice(0, 8); renderLedger(); syncUI();
 }
 
 function spin() {
   if (state.phase === 'SLIDING' || state.phase === 'EVALUATING' || state.bankroll < state.bet) return;
-
   state.phase = 'SLIDING';
-  const wager = state.bet;
-  state.lastBet = wager;
-  state.bankroll -= wager;
-  state.totalWagered += wager;
+  const wager = state.bet; state.lastBet = wager; state.bankroll -= wager; state.totalWagered += wager;
   syncUI();
   $('status').textContent = 'Sliding pay row...';
-
   const row = [pickWeighted(), pickWeighted(), pickWeighted()];
   state.lastRow = row;
-
   const mult = state.turbo ? 0.45 : 1;
   const durations = [950 * mult, 1350 * mult, 1750 * mult];
   let done = 0;
-
   reelEls.forEach((el, idx) => {
-    renderStrip(el, buildStrip(row[idx]));
-    el.classList.add('sliding');
-    const start = performance.now();
-    let lastCell = -1;
-
+    renderStrip(el, buildStrip(row[idx])); el.classList.add('sliding');
+    const start = performance.now(); let lastCell = -1;
     const step = (now) => {
       const t = Math.min(1, (now - start) / durations[idx]);
       const y = stopOffset * easeOutCubic(t);
@@ -235,9 +164,7 @@ function spin() {
       const cell = Math.floor(Math.abs(y) / CELL_H);
       if (cell !== lastCell) { lastCell = cell; audio.tick(); }
       if (t < 1) return requestAnimationFrame(step);
-
-      el.classList.remove('sliding');
-      audio.stop(idx);
+      el.classList.remove('sliding'); audio.stop(idx);
       if (++done === 3) resolveRow(row, wager, false);
     };
     requestAnimationFrame(step);
@@ -248,64 +175,32 @@ $('nudge-btn').addEventListener('click', () => {
   if (state.phase !== 'NUDGE_READY') return;
   const cost = nudgeCost(state.lastBet);
   if (state.bankroll < cost) return;
-
-  state.bankroll -= cost;
-  state.totalWagered += cost;
-  const idx = (SYMBOLS.findIndex((s) => s.id === state.lastRow[2].id) + 1) % SYMBOLS.length;
-  state.lastRow[2] = SYMBOLS[idx];
+  state.bankroll -= cost; state.totalWagered += cost;
+  state.lastRow[2] = SYMBOLS[(SYMBOLS.findIndex((s) => s.id === state.lastRow[2].id) + 1) % SYMBOLS.length];
   renderStrip(reelEls[2], buildStrip(state.lastRow[2]));
   reelEls[2].style.transform = `translate3d(0, ${stopOffset}px, 0)`;
   resolveRow(state.lastRow, cost, true);
 });
-
 $('bet-down').addEventListener('click', () => { state.bet = Math.max(25, state.bet - 25); syncUI(); });
 $('bet-up').addEventListener('click', () => { state.bet = Math.min(state.bankroll || 25, state.bet + 25); syncUI(); });
 $('turbo-btn').addEventListener('click', () => { state.turbo = !state.turbo; syncUI(); });
 $('mute-btn').addEventListener('click', () => { audio.muted = !audio.muted; syncUI(); });
 $('reset-btn').addEventListener('click', () => {
-  state.bankroll = DEFAULT_BANKROLL;
-  state.bet = 25;
-  state.totalWagered = 0;
-  state.totalReturned = 0;
-  state.spinsCount = 0;
-  state.streak = 0;
-  state.maxWin = 0;
-  state.history = [];
-  state.phase = 'IDLE';
-  $('status').textContent = 'Memory session reset to $1000.';
-  renderLedger();
-  syncUI();
+  Object.assign(state, { bankroll: DEFAULT_BANKROLL, bet: 25, totalWagered: 0, totalReturned: 0, spinsCount: 0, streak: 0, maxWin: 0, history: [], phase: 'IDLE' });
+  $('status').textContent = 'Memory session reset to $1000.'; renderLedger(); syncUI();
 });
 
 const sessionModal = $('session-modal');
-$('session-btn').addEventListener('click', () => {
-  $('handle-input').value = state.handle || '';
-  sessionModal.showModal();
-});
+$('session-btn').addEventListener('click', () => { $('handle-input').value = state.handle || ''; sessionModal.showModal(); });
 $('close-session').addEventListener('click', () => sessionModal.close());
-$('session-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.handle = $('handle-input').value.trim() || null;
-  sessionModal.close();
-  syncUI();
-});
-$('clear-handle-btn').addEventListener('click', () => {
-  state.handle = null;
-  $('handle-input').value = '';
-  sessionModal.close();
-  syncUI();
-});
+$('session-form').addEventListener('submit', (e) => { e.preventDefault(); state.handle = $('handle-input').value.trim() || null; sessionModal.close(); syncUI(); });
+$('clear-handle-btn').addEventListener('click', () => { state.handle = null; $('handle-input').value = ''; sessionModal.close(); syncUI(); });
 
 const rootsModal = $('roots-modal');
 $('roots-btn').addEventListener('click', () => rootsModal.showModal());
 $('close-roots').addEventListener('click', () => rootsModal.close());
 rootsModal.addEventListener('click', (e) => { if (e.target === rootsModal) rootsModal.close(); });
-$('reseed-btn').addEventListener('click', () => {
-  state.seed = nextSeed();
-  rng = createRng(state.seed);
-  $('status').textContent = `Rotated PRNG seed to ${state.seed}.`;
-  syncUI();
-});
+$('reseed-btn').addEventListener('click', () => { state.seed = nextSeed(); rng = createRng(state.seed); $('status').textContent = `Rotated PRNG seed to ${state.seed}.`; syncUI(); });
 
 let worker = null;
 $('run-sim-btn').addEventListener('click', () => {
@@ -321,9 +216,4 @@ $('run-sim-btn').addEventListener('click', () => {
 });
 
 $('spin-btn').addEventListener('click', spin);
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && !e.repeat && !rootsModal.open && !sessionModal.open) {
-    e.preventDefault();
-    spin();
-  }
-});
+window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && !rootsModal.open && !sessionModal.open) { e.preventDefault(); spin(); } });
