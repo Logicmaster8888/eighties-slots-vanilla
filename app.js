@@ -166,6 +166,37 @@ function loadSession() {
   } catch (_) {}
 }
 
+
+function recordSpinLog(wager, win, hits = []) {
+  state.spinsCount = (state.spinsCount || 0) + 1;
+  state.totalWagered = (state.totalWagered || 0) + (wager || 0);
+  state.totalReturned = (state.totalReturned || 0) + (win || 0);
+  if ((win || 0) > (state.maxWin || 0)) state.maxWin = win;
+  if (win > wager) state.streak = (state.streak || 0) >= 0 ? (state.streak || 0) + 1 : 1;
+  else if (win < wager) state.streak = (state.streak || 0) <= 0 ? (state.streak || 0) - 1 : -1;
+
+  state.history = Array.isArray(state.history) ? state.history : [];
+  state.history.unshift({
+    ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    bet: wager || 0,
+    win: win || 0,
+    net: (win || 0) - (wager || 0),
+    hits: hits.map((h) => h.label + ":" + h.tier)
+  });
+  state.history = state.history.slice(0, 25);
+
+  const logEl = document.getElementById("history-log") || document.getElementById("spin-history") || document.querySelector(".history-list");
+  if (logEl) {
+    logEl.innerHTML = state.history
+      .map((item) => {
+        const sign = item.net >= 0 ? "+" : "-";
+        return "<div>#" + (state.spinsCount) + " [" + item.ts + "] Bet $" + item.bet + " -> Win $" + item.win + " (" + sign + "$" + Math.abs(item.net) + ")</div>";
+      })
+      .join("");
+  }
+  if (typeof saveSession === "function") saveSession();
+}
+
 function releaseSpinLock() {
   state.phase = "IDLE";
   state.handle = null;
