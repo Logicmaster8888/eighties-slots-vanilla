@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>80s Slots</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="cabinet">
+    <header class="topbar">
+      <div class="marquee">80s Slots</div>
+      <div class="topbar-actions">
+        <button id="session-btn" type="button">Guest Session</button>
+        <button id="turbo-btn" type="button" aria-pressed="false">Turbo: Off</button>
+        <button id="mute-btn" type="button" aria-pressed="false">Sound: On</button>
+        <button id="roots-btn" type="button">Roots &amp; Sim</button>
+      </div>
+    </header>
+
+    <section class="reels-shell" aria-label="Slot machine reels">
+      <svg id="payline-svg" class="payline-svg" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+        <polyline data-line="MID"  points="0,150 300,150" />
+        <polyline data-line="TOP"  points="0,50 300,50" />
+        <polyline data-line="BOT"  points="0,250 300,250" />
+        <polyline data-line="DIA1" points="0,50 150,150 300,250" />
+        <polyline data-line="DIA2" points="0,250 150,150 300,50" />
+      </svg>
+      <div class="reel-window"><div class="reel-strip" id="reel-0"></div></div>
+      <div class="reel-window"><div class="reel-strip" id="reel-1"></div></div>
+      <div class="reel-window"><div class="reel-strip" id="reel-2"></div></div>
+    </section>
+
+    <div class="controls">
+      <div class="meters">
+        <div class="meter"><span>Bankroll</span><strong id="bankroll">$1000</strong></div>
+        <div class="meter"><span>Bet</span><strong id="bet">$25</strong></div>
+        <div class="meter"><span>Max Win</span><strong id="max-win">$0</strong></div>
+        <div class="meter"><span>RTP</span><strong id="rtp">0.0%</strong></div>
+      </div>
+
+      <div class="actions">
+        <button id="bet-down" type="button">-$25</button>
+        <button id="bet-up" type="button">+$25</button>
+        <button id="nudge-btn" type="button" disabled>Nudge R3</button>
+        <button id="reset-btn" type="button">Reset</button>
+        <button id="spin-btn" class="spin-btn" type="button">SPIN</button>
+      </div>
+    </div>
+
+    <div class="status" id="status">Memory-only session active. Press SPIN or Space.</div>
+
+    <section class="ledger" aria-label="Session telemetry">
+      <div class="ledger-head">
+        <span id="telemetry-line">Spins: 0 · Streak: 0</span>
+        <span id="state-badge">STATE: IDLE</span>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+  </main>
+
+  <dialog id="session-modal" class="roots-modal">
+    <div class="modal-head">
+      <h2>Memory Session Handle</h2>
+      <button id="close-session" type="button">Close</button>
+    </div>
+    <form id="session-form" class="session-form">
+      <label>
+        Handle (RAM only — wiped on refresh)
+        <input id="handle-input" type="text" maxlength="24" placeholder="e.g. WallSt888" required />
+      </label>
+      <div class="actions">
+        <button type="submit">Set Handle</button>
+        <button id="clear-handle-btn" type="button">Sign Out</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="roots-modal" class="roots-modal">
+    <div class="modal-head">
+      <h2>Roots, Paytable &amp; 100k Sim</h2>
+      <button id="close-roots" type="button">Close</button>
+    </div>
+    <table class="paytable-grid">
+      <thead>
+        <tr><th>Symbol</th><th>3-of-a-Kind</th><th>Weight</th></tr>
+      </thead>
+      <tbody id="paytable-rows"></tbody>
+    </table>
+    <div class="roots-meta">
+      <p><strong>Seed:</strong> <code id="seed-display"></code></p>
+      <div class="actions">
+        <button id="reseed-btn" type="button">Rotate Seed</button>
+        <button id="run-sim-btn" type="button">Run 100k Sim</button>
+      </div>
+      <p id="sim-output" class="modal-note">Worker idle.</p>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
