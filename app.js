@@ -127,7 +127,13 @@ reelEls.forEach((el, i) => { renderStrip(el, buildStrip(state.lastRow[i])); el.s
 renderLedger();
 syncUI();
 
-function resolveRow(row, wager, isNudge) {
+function releaseSpinLock() {
+  state.phase = "IDLE";
+  state.handle = null;
+  if (typeof syncUI === "function") syncUI();
+}
+function resolveRow(row, wager = 0, isNudge = false) {
+  try {
   const matrix3x3 = buildMatrix3x3(row);
   const paytableMap = typeof PAYTABLE === "object" && PAYTABLE ? PAYTABLE : {};
   const patternEval = evaluatePatterns(matrix3x3, wager, state.activeMult || 1, paytableMap);
@@ -152,6 +158,9 @@ function resolveRow(row, wager, isNudge) {
     $('status').textContent = state.phase === "IDLE" ? `No hit on row — Nudge Reel 3 for $${cost} or spin.` : (state.bankroll < 25 ? 'Out of bankroll — hit Reset.' : 'No hit on row — spin again.');
   }
   state.history = state.history.slice(0, 8); renderLedger(); syncUI();
+  } finally {
+    releaseSpinLock();
+  }
 }
 
 function selectBet(targetBet, stackMode = false) {
@@ -200,66 +209,48 @@ function buildMatrix3x3(rowOrReels) {
 }
 
 function evaluatePatterns(reelMatrix, betPerRow, activeMult = 1, paytable = {}) {
-  const cols = 3;
-  const rows = 3;
-  let totalPayout = 0;
-  let bonusTriggers = 0;
+  let totalPayout = 0, bonusTriggers = 0;
   const hits = [];
-
   const scoreLine = (label, cells) => {
     if (!Array.isArray(cells) || cells.length < 3) return;
     const line = cells.slice(0, 3);
     const is888Three = line.every((s) => s === "888");
     if (is888Three) bonusTriggers += 1;
-
     const wilds = line.filter((s) => s === "WILD").length;
     const nonWilds = line.filter((s) => s !== "WILD");
-
-    // 3-of-a-kind (full payout)
     const targetThree = nonWilds[0] || "WILD";
-    const isThree = line.every((s) => s === targetThree || s === "WILD");
-    if (isThree) {
+    if (line.every((s) => s === targetThree || s === "WILD")) {
       const mult = paytable[targetThree] ?? (is888Three ? 25 : 2);
       const payout = betPerRow * mult * activeMult;
       totalPayout += payout;
       hits.push({ label, tier: "3x", symbol: targetThree, payout, is888: is888Three });
       return;
     }
-
-    // 2-of-a-kind (half payout)
     const counts = new Map();
     for (const sym of nonWilds) counts.set(sym, (counts.get(sym) || 0) + 1);
-    let bestSym = null;
-    let bestCount = 0;
+    let bestSym = null, bestCount = 0;
     for (const [sym, cnt] of counts.entries()) {
-      if (cnt + wilds >= 2 && cnt > bestCount) {
-        bestSym = sym;
-        bestCount = cnt;
-      }
+      if (cnt + wilds >= 2 && cnt > bestCount) { bestSym = sym; bestCount = cnt; }
     }
     if (bestSym || wilds === 2) {
       const sym = bestSym || "WILD";
       const mult = paytable[sym] ?? 2;
-      const payout = Math.round((betPerRow * mult * activeMult) * 0.5);
+      const payout = Math.round(betPerRow * mult * activeMult * 0.5);
       if (payout > 0) {
         totalPayout += payout;
         hits.push({ label, tier: "2x_HALF", symbol: sym, payout, is888: false });
       }
     }
   };
-
-  for (let r = 0; r < rows; r++) {
-    scoreLine("ROW_" + (r + 1), [0, 1, 2].map((c) => (reelMatrix[c] || [])[r]));
-  }
+  for (let r = 0; r < 3; r++) scoreLine("ROW_" + (r + 1), [0, 1, 2].map((c) => (reelMatrix[c] || [])[r]));
   if ((reelMatrix[0] || []).length >= 3 && (reelMatrix[1] || []).length >= 3 && (reelMatrix[2] || []).length >= 3) {
     scoreLine("DIAG_TL_BR", [reelMatrix[0][0], reelMatrix[1][1], reelMatrix[2][2]]);
     scoreLine("DIAG_BL_TR", [reelMatrix[0][2], reelMatrix[1][1], reelMatrix[2][0]]);
   }
-  for (let c = 0; c < cols; c++) {
-    const col = (reelMatrix[c] || []).slice(0, rows);
+  for (let c = 0; c < 3; c++) {
+    const col = (reelMatrix[c] || []).slice(0, 3);
     if (col.length === 3) scoreLine("REEL_" + (c + 1) + "_STACK", col);
   }
-
   return { totalPayout, bonusTriggers, hits };
 }
 
@@ -430,26 +421,3 @@ leverKnob?.addEventListener("click", (e) => {
   if (e.detail === 0) triggerLeverSpin();
 });
 
-window.addEventListener("DOMContentLoaded", () => {
-  if (typeof syncUI === "function") {
-    try { syncUI(); } catch (err) { console.error("syncUI error:", err); }
-  }
-});
-
-window.addEventListener("DOMContentLoaded", () => {
-  if (window.__buttonsWired) return;
-  window.__buttonsWired = true;
-  document.getElementById("spin-btn")?.addEventListener("click", () => {
-    if (typeof spin === "function") spin();
-  });
-  document.getElementById("reset-btn")?.addEventListener("click", () => {
-    if (typeof state !== "undefined") {
-      state.bankroll = 1000;
-      state.reservedBet = 0;
-      state.bet = 25;
-      state.bonusSpins = 0;
-      state.phase = "IDLE";
-      if (typeof syncUI === "function") syncUI();
-    }
-  });
-});

@@ -463,65 +463,11 @@ body::after {
 }
 
 
-/* === FINAL 3X3 ALIGNMENT === */
-.window-frame.grid-3x3 {
-  --cell-h: 64px;
-  --pad: 10px;
-  position: relative;
-  padding: var(--pad);
-  box-sizing: border-box;
-}
-.window-frame.grid-3x3 .reels-row {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-  align-items: start !important;
-}
-.window-frame.grid-3x3 .reel-slot {
-  height: calc(var(--cell-h) * 3) !important;
-  min-height: calc(var(--cell-h) * 3) !important;
-  max-height: calc(var(--cell-h) * 3) !important;
-  overflow: hidden !important;
-  position: relative;
-  box-sizing: border-box;
-}
-.window-frame.grid-3x3 .reel-strip {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  width: 100%;
-  transform: translate3d(0, 0, 0);
-}
-.window-frame.grid-3x3 .cell,
-.window-frame.grid-3x3 .reel-cell,
-.window-frame.grid-3x3 .symbol-cell {
-  flex: 0 0 var(--cell-h) !important;
-  width: 100% !important;
-  height: var(--cell-h) !important;
-  min-height: var(--cell-h) !important;
-  max-height: var(--cell-h) !important;
-  line-height: 1 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-sizing: border-box;
-}
-.window-frame.grid-3x3 .row-rail {
-  left: var(--pad);
-  right: var(--pad);
-  top: calc(var(--pad) + var(--cell-h)) !important;
-  height: var(--cell-h) !important;
-  transform: none !important;
-  pointer-events: none;
-  z-index: 2;
-}
-@media (max-width: 960px) {
-  .window-frame.grid-3x3 { --cell-h: 56px; }
-}
-@media (min-width: 1500px) {
-  .window-frame.grid-3x3 { --cell-h: 80px; }
-}
+
+/* === CANONICAL 3X3 LAYOUT === */
+.window-frame.grid-3x3 { --cell-h: 64px; --pad: 10px; position: relative; padding: var(--pad); box-sizing: border-box; }
+.window-frame.grid-3x3 .reels-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; align-items: start !important; }
+.window-frame.grid-3x3 .reel-slot { height: calc(var(--cell-h) * 3) !important; min-height: calc(var(--cell-h) * 3) !important; max-height: calc(var(--cell-h) * 3) !important; overflow: hidden !important; position: relative; }
+.window-frame.grid-3x3 .reel-strip { display: flex !important; flex-direction: column !important; gap: 0 !important; width: 100%; }
+.window-frame.grid-3x3 .cell, .window-frame.grid-3x3 .reel-cell, .window-frame.grid-3x3 .symbol-cell { flex: 0 0 var(--cell-h) !important; height: var(--cell-h) !important; min-height: var(--cell-h) !important; max-height: var(--cell-h) !important; line-height: 1 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.window-frame.grid-3x3 .row-rail { left: var(--pad); right: var(--pad); top: calc(var(--pad) + var(--cell-h)) !important; height: var(--cell-h) !important; transform: none !important; pointer-events: none; z-index: 2; }
