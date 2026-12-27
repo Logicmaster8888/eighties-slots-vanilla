@@ -521,3 +521,87 @@ body::after {
 .window-frame.grid-3x3 .reel-strip {
   padding-block: var(--cell-h);
 }
+
+/* === LOCK 3X3 HEIGHT & WIDTH === */
+.window-frame.grid-3x3 {
+  --cell-h: 64px;
+  --grid-gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  position: relative;
+}
+
+.window-frame.grid-3x3 .reels-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: var(--grid-gap) !important;
+  width: 100%;
+  align-items: stretch;
+}
+
+.window-frame.grid-3x3 .reel-slot {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: calc(var(--cell-h) * 3) !important;
+  min-height: calc(var(--cell-h) * 3) !important;
+  max-height: calc(var(--cell-h) * 3) !important;
+  overflow: hidden !important;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.window-frame.grid-3x3 .reel-strip {
+  width: 100%;
+  padding-block: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.window-frame.grid-3x3 .cell,
+.window-frame.grid-3x3 .reel-cell,
+.window-frame.grid-3x3 .symbol-cell {
+  width: 100% !important;
+  flex: 0 0 var(--cell-h) !important;
+  height: var(--cell-h) !important;
+  min-height: var(--cell-h) !important;
+  max-height: var(--cell-h) !important;
+  line-height: var(--cell-h) !important;
+  padding: 0 6px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: clamp(20px, 2.6vw, 32px);
+}
+
+.window-frame.grid-3x3 .row-rail {
+  left: 12px;
+  right: 12px;
+  width: calc(100% - 24px);
+  top: calc(var(--cell-h) + 12px) !important;
+  height: var(--cell-h) !important;
+  transform: none !important;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Split-screen */
+@media (max-width: 960px) {
+  .window-frame.grid-3x3 {
+    --cell-h: 56px;
+    --grid-gap: 8px;
+    padding: 10px;
+  }
+}
+
+/* Large / ultrawide monitors */
+@media (min-width: 1500px) {
+  .window-frame.grid-3x3 {
+    --cell-h: 82px;
+    --grid-gap: 16px;
+    padding: 14px;
+  }
+}
