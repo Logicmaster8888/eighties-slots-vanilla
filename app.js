@@ -111,8 +111,8 @@ function syncUI() {
   $('state-badge').textContent = `STATE: ${state.phase}`;
   $('seed-display').textContent = String(state.seed);
   $('reset-btn').disabled = busy;
-  document.getElementById('nudge-btn')?.disabled = state.phase !== "IDLE" || state.bankroll < cost;
-  document.getElementById('nudge-btn')?.textContent = `Nudge R3 ($${cost})`;
+  { const _n = document.getElementById("nudge-btn"); if (_n) _n.disabled = state.phase !== "IDLE" || state.bankroll < cost; }
+  { const _n = document.getElementById("nudge-btn"); if (_n) _n.textContent = `Nudge R3 ($${cost})`; }
   $('spin-btn').disabled = busy || (state.bankroll + (state.reservedBet || 0)) < state.bet;
   $("spin-btn").textContent = "SPIN";
   $('turbo-btn').setAttribute('aria-pressed', String(state.turbo));
@@ -236,7 +236,7 @@ function spin() {
   });
 }
 
-$('nudge-btn').addEventListener('click', () => {
+document.getElementById("nudge-btn")?.addEventListener('click', () => {
   if (state.phase !== "IDLE") return;
   const cost = nudgeCost(state.lastBet);
   if (state.bankroll < cost) return;
